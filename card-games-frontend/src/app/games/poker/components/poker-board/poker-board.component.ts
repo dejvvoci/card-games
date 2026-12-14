@@ -1,0 +1,227 @@
+import {
+  Component,
+  ElementRef,
+  InjectionToken,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthService } from '../../../../auth/auth.service';
+import { RandomInt, cryptoRandomInt } from '../../engine/deck';
+import { applyAction, getPublicState, getValidActions, isGameOver } from '../../engine/table';
+import { Action, PotResult, Table } from '../../engine/types';
+import { PokerResultsService } from '../../services/poker-results.service';
+import {
+  DEFAULT_SETUP,
+  HUMAN_ID,
+  PokerSession,
+  PokerSetup,
+  autoStep,
+  chipsWon,
+  newSession,
+  nextHand,
+  pendingStep,
+} from '../../state/poker-session';
+import { loadSession, saveSession } from '../../state/poker-storage';
+import { logText, potName } from '../../state/poker-text';
+import { PokerActionsComponent } from '../poker-actions/poker-actions.component';
+import { PokerSetupComponent } from '../poker-setup/poker-setup.component';
+import { PokerTableComponent } from '../poker-table/poker-table.component';
+
+export interface PokerTiming {
+  botMinMs: number;
+  botMaxMs: number;
+  /** Pushimi para se të hapet letra ose raundi tjetër */
+  streetMs: number;
+}
+
+/** Ritmi i lojës dhe rastësia; testet i zëvendësojnë që dora të luhet menjëherë dhe njësoj */
+export const POKER_TIMING = new InjectionToken<PokerTiming>('POKER_TIMING', {
+  providedIn: 'root',
+  factory: () => ({ botMinMs: 600, botMaxMs: 1200, streetMs: 900 }),
+});
+export const POKER_RANDOM = new InjectionToken<RandomInt>('POKER_RANDOM', {
+  providedIn: 'root',
+  factory: () => cryptoRandomInt,
+});
+
+interface PotLine {
+  name: string;
+  amount: number;
+  winners: string;
+  hand: string;
+}
+
+@Component({
+  selector: 'app-poker-board',
+  standalone: true,
+  imports: [PokerActionsComponent, PokerSetupComponent, PokerTableComponent],
+  templateUrl: './poker-board.component.html',
+  styleUrls: ['./poker-board.component.css'],
+})
+export class PokerBoardComponent {
+  private readonly router = inject(Router);
+  private readonly results = inject(PokerResultsService);
+  private readonly timing = inject(POKER_TIMING);
+  private readonly random = inject(POKER_RANDOM);
+  private readonly user = inject(AuthService).username() ?? 'anonim';
+
+  readonly session = signal<PokerSession | null>(loadSession(this.user));
+  /** true = ekrani i zgjedhjeve; loja ndalet derisa të kthehesh */
+  readonly choosing = signal(this.session() === null);
+  /** Cili pot i ka theksuar letrat fituese */
+  readonly shownPot = signal(0);
+  readonly saveFailed = signal(false);
+
+  /** Ndërfaqja sheh vetëm gjendjen publike, kurrë tavolinën e plotë */
+  readonly view = computed(() => {
+    const session = this.session();
+    return session ? getPublicState(session.table, HUMAN_ID) : null;
+  });
+  readonly valid = computed(() => {
+    const session = this.session();
+    return session ? getValidActions(session.table, HUMAN_ID) : null;
+  });
+  readonly pot = computed(() => this.view()?.players.reduce((sum, p) => sum + p.committed, 0) ?? 0);
+  readonly setup = computed(() => this.session()?.setup ?? DEFAULT_SETUP);
+  readonly over = computed(() => {
+    const session = this.session();
+    return !!session && isGameOver(session.table);
+  });
+  readonly canResume = computed(() => !!this.session() && !this.over());
+  readonly humanWonGame = computed(
+    () => this.over() && this.view()!.players.some((p) => p.id === HUMAN_ID && p.stack > 0),
+  );
+
+  private readonly names = computed<Record<string, string>>(() =>
+    Object.fromEntries(this.view()?.players.map((p) => [p.id, p.name]) ?? []),
+  );
+
+  /** Historia e dorës, më e reja sipër */
+  readonly log = computed(() => {
+    const view = this.view();
+    if (!view) return [];
+    const context = {
+      names: this.names(),
+      humanId: HUMAN_ID,
+      potCount: view.result?.pots.length ?? 1,
+    };
+    return view.log.map((entry, i) => ({ i, text: logText(entry, context) })).reverse();
+  });
+
+  readonly waiting = computed(() => {
+    const view = this.view();
+    if (!view || view.toAct === null) return 'Po hapen letrat…';
+    return `${view.players[view.toAct].name} po mendon…`;
+  });
+
+  readonly announcement = computed(() => {
+    const last = this.log()[0]?.text ?? '';
+    return this.valid() ? `${last}. Radha jote.` : last;
+  });
+
+  readonly potLines = computed<PotLine[]>(() => {
+    const result = this.view()?.result;
+    if (!result) return [];
+    const names = this.names();
+    return result.pots.map((pot, i) => ({
+      name: potName(i, result.pots.length),
+      amount: pot.amount,
+      winners: this.winnersText(pot, names),
+      hand: result.hands[pot.winners[0]]?.name ?? '',
+    }));
+  });
+
+  /** 5 letrat e fituesit të pot-it të zgjedhur; null kur s'u hap asnjë letër */
+  readonly highlight = computed(() => {
+    const result = this.view()?.result;
+    if (!result?.showdown) return null;
+    const pot = result.pots[this.shownPot()] ?? result.pots[0];
+    return pot.winners.flatMap((id) => result.hands[id].cards);
+  });
+
+  private readonly actionPanel = viewChild<ElementRef<HTMLElement>>('actionPanel');
+  private readonly nextButton = viewChild<ElementRef<HTMLButtonElement>>('nextButton');
+
+  constructor() {
+    // bot-et dhe hapja e letrave ecin vetë, me pushim mes tyre
+    effect((onCleanup) => {
+      const table = this.choosing() ? null : this.session()?.table;
+      if (!table) return;
+      const pending = pendingStep(table);
+      if (pending !== 'bot' && pending !== 'advance') return;
+      const { botMinMs, botMaxMs, streetMs } = this.timing;
+      const delay = pending === 'bot' ? botMinMs + this.random(botMaxMs - botMinMs + 1) : streetMs;
+      const timer = setTimeout(() => this.commit(autoStep(table, this.random)), delay);
+      onCleanup(() => clearTimeout(timer));
+    });
+
+    // tastiera: kur vjen radha ose mbaron dora, fokusi shkon te paneli që sapo u shfaq
+    effect(() => this.focus(this.actionPanel()?.nativeElement));
+    effect(() => this.focus(this.nextButton()?.nativeElement));
+
+    void this.results.flush(this.user);
+  }
+
+  start(setup: PokerSetup): void {
+    const session = newSession(setup, this.random);
+    this.session.set(session);
+    saveSession(this.user, session);
+    this.shownPot.set(0);
+    this.saveFailed.set(false);
+    this.choosing.set(false);
+  }
+
+  act(action: Action): void {
+    const table = this.session()?.table;
+    if (table && pendingStep(table) === 'human') {
+      this.commit(applyAction(table, HUMAN_ID, action));
+    }
+  }
+
+  deal(): void {
+    const table = this.session()?.table;
+    if (!table || table.street !== 'HAND_END' || this.over()) return;
+    this.shownPot.set(0);
+    this.commit(nextHand(table, this.random));
+  }
+
+  openSetup(): void {
+    this.choosing.set(true);
+  }
+
+  back(): void {
+    void this.router.navigateByUrl('/');
+  }
+
+  private commit(table: Table): void {
+    const before = this.session()!;
+    const session = { ...before, table };
+    this.session.set(session);
+    if (table.street === 'HAND_END' && before.table.street !== 'HAND_END') this.record(session);
+    saveSession(this.user, session);
+  }
+
+  private async record({ id, table }: PokerSession): Promise<void> {
+    const saved = await this.results.submit(this.user, {
+      clientId: `${id}:${table.handNumber}`,
+      potWon: chipsWon(table, HUMAN_ID),
+    });
+    this.saveFailed.set(!saved);
+  }
+
+  private winnersText({ winners, shares }: PotResult, names: Record<string, string>): string {
+    const who = winners.map((id) => names[id]).join(', ');
+    if (winners.length > 1) {
+      return `${who} e ndajnë (${winners.map((id) => shares[id]).join(' / ')})`;
+    }
+    return `${who} fiton`;
+  }
+
+  private focus(element: HTMLElement | undefined): void {
+    element?.focus({ preventScroll: true });
+  }
+}

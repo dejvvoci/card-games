@@ -1,0 +1,58 @@
+<div class="actions" role="group" aria-label="Veprimet e tua">
+  @if (range(); as range) {
+    <div class="amount">
+      <input
+        type="range"
+        step="1"
+        aria-label="Shuma me rrëshqitës"
+        [min]="range.min"
+        [max]="range.max"
+        [value]="amount()"
+        (input)="set(+$any($event.target).value)"
+      />
+      <input
+        #box
+        type="number"
+        inputmode="numeric"
+        aria-label="Shuma"
+        [min]="range.min"
+        [max]="range.max"
+        [value]="amount()"
+        (change)="typed(box)"
+        (keydown.enter)="typed(box)"
+      />
+    </div>
+    <div class="presets">
+      @for (p of presets; track p.label) {
+        <button type="button" class="preset" (click)="preset(p.fraction)">{{ p.label }}</button>
+      }
+      <button type="button" class="preset" (click)="set(range.max)">All-in</button>
+    </div>
+  }
+
+  <div class="buttons">
+    <button type="button" class="fold" data-action="fold" (click)="acted.emit({ type: 'fold' })">
+      Hiq dorë
+    </button>
+    @if (valid().check) {
+      <button
+        type="button"
+        class="call"
+        data-action="check"
+        (click)="acted.emit({ type: 'check' })"
+      >
+        Kalo
+      </button>
+    }
+    @if (valid().call !== null) {
+      <button type="button" class="call" data-action="call" (click)="acted.emit({ type: 'call' })">
+        {{ callIsAllIn() ? 'All-in' : 'Paguaj' }} {{ valid().call }}
+      </button>
+    }
+    @if (range()) {
+      <button type="button" class="raise" data-action="raise" (click)="raise()">
+        {{ raiseLabel() }}
+      </button>
+    }
+  </div>
+</div>

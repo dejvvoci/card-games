@@ -33,4 +33,10 @@ export const routes: Routes = [
       .then((m) => m.SudokuBoardComponent),
     canActivate: [authGuard],
   },
+  {
+    path: 'poker',
+    loadComponent: () => import('./games/poker/components/poker-board/poker-board.component')
+      .then((m) => m.PokerBoardComponent),
+    canActivate: [authGuard],
+  },
 ];

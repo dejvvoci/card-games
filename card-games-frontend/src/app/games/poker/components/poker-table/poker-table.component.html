@@ -1,0 +1,87 @@
+<div class="table">
+  <div class="felt" aria-hidden="true"></div>
+
+  <div class="center">
+    <!-- @for me track sipas shumës: elementi rikrijohet (dhe animohet) kur pot-i ndryshon -->
+    @for (amount of [total()]; track amount) {
+      <p class="total">Pot-i: {{ amount }}</p>
+    }
+    <div class="board" role="group" aria-label="Letrat e komunitetit">
+      @for (card of view().board; track $index) {
+        <app-poker-card
+          [card]="card"
+          [winning]="isWinning(card)"
+          [dimmed]="!!highlight() && !isWinning(card)"
+        />
+      }
+      @for (slot of slots(); track $index) {
+        <span class="slot" aria-hidden="true"></span>
+      }
+    </div>
+    @if (pots().length > 1) {
+      <ul class="pots">
+        @for (pot of pots(); track pot.name) {
+          <li>{{ pot.name }}: {{ pot.amount }}</li>
+        }
+      </ul>
+    }
+    <p class="street">{{ streetName() }}</p>
+  </div>
+
+  @for (seat of seats(); track seat.player.id) {
+    <div
+      class="seat"
+      role="group"
+      [attr.data-seat]="seat.player.id"
+      [attr.aria-label]="seat.player.name"
+      [class.human]="seat.player.isHuman"
+      [class.active]="seat.active"
+      [class.folded]="seat.player.folded || !seat.player.inHand"
+      [class.winner]="seat.winner"
+      [style.--x.%]="seat.wide[0]"
+      [style.--y.%]="seat.wide[1]"
+      [style.--mx.%]="seat.tall[0]"
+      [style.--my.%]="seat.tall[1]"
+    >
+      <div class="hole">
+        @if (seat.player.inHand && !seat.player.folded) {
+          @if (seat.player.holeCards; as cards) {
+            <!-- zbehet vetëm letra e papërdorur e fituesit; duart e tjera mbeten të lexueshme -->
+            @for (card of cards; track card.suit + card.rank) {
+              <app-poker-card
+                [card]="card"
+                [winning]="seat.winner && isWinning(card)"
+                [dimmed]="seat.winner && !!highlight() && !isWinning(card)"
+              />
+            }
+          } @else {
+            <app-poker-card />
+            <app-poker-card />
+          }
+        }
+      </div>
+
+      <div class="plate">
+        <span class="avatar" aria-hidden="true">{{ seat.player.name[0] }}</span>
+        <span class="name">{{ seat.player.name }}</span>
+        <span class="stack" aria-label="çipa">{{ seat.player.stack }}</span>
+        <span class="badges">
+          @for (badge of seat.badges; track badge) {
+            <span class="badge" [attr.data-badge]="badge">{{ badge }}</span>
+          }
+        </span>
+      </div>
+
+      <div class="below">
+        @if (seat.player.bet) {
+          @for (bet of [seat.player.bet]; track bet) {
+            <span class="bet" aria-label="basti">{{ bet }}</span>
+          }
+        }
+        @if (seat.status) {
+          <span class="status">{{ seat.status }}</span>
+        }
+      </div>
+    </div>
+  }
+</div>

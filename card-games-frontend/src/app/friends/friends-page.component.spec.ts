@@ -4,12 +4,14 @@ import { TestBed } from '@angular/core/testing';
 import { Comparison, FriendsOverview, PlayerStats } from './friends.service';
 import { FriendsPageComponent } from './friends-page.component';
 
-const stats = (wins: number, bestEasy: number | null): PlayerStats => {
+const stats = (wins: number, bestEasy: number | null, handsWon?: number): PlayerStats => {
   const games = { gamesPlayed: 4, wins, second: 0, third: 0, fourth: 0 };
   const level = { solved: 0, bestTimeMs: null };
   return {
     games: { PESEKATESH: games, PESEQINDSH: games, DERR: games },
     sudoku: { easy: { solved: 1, bestTimeMs: bestEasy }, medium: level, hard: level },
+    // mungon kur backend-i është ende i vjetri
+    poker: handsWon === undefined ? undefined : { handsPlayed: 10, handsWon, biggestPot: 300 },
   };
 };
 
@@ -50,7 +52,11 @@ describe('FriendsPageComponent', () => {
     expect(el.textContent).toContain('beni');
 
     button('Krahaso').click();
-    const comparison: Comparison = { username: 'beni', me: stats(1, 90_000), friend: stats(3, 120_000) };
+    const comparison: Comparison = {
+      username: 'beni',
+      me: stats(1, 90_000, 6),
+      friend: stats(3, 120_000, 2),
+    };
     http.expectOne((r) => r.url.endsWith('/friends/1/compare')).flush(comparison);
     await settle();
     http.expectOne((r) => r.url.endsWith('/friends')).flush(lists);
@@ -62,6 +68,22 @@ describe('FriendsPageComponent', () => {
     expect(cells('Vend i 1-rë').map((c) => c.classList.contains('best'))).toEqual([false, true]);
     // koha më e shkurtër fiton
     expect(cells('Lehtë: koha më e mirë').map((c) => c.classList.contains('best'))).toEqual([true, false]);
+    expect(cells('Duar të fituara').map((c) => c.classList.contains('best'))).toEqual([true, false]);
+  });
+
+  it('still compares the other games when the server has no poker stats yet', async () => {
+    const { fixture, el, button } = await open();
+    button('Krahaso').click();
+    http
+      .expectOne((r) => r.url.endsWith('/friends/1/compare'))
+      .flush({ username: 'beni', me: stats(1, null), friend: stats(3, null) });
+    await settle();
+    http.expectOne((r) => r.url.endsWith('/friends')).flush(lists);
+    await fixture.whenStable();
+
+    const titles = [...el.querySelectorAll('caption')].map((c) => c.textContent);
+    expect(titles).toContain('Sudoku');
+    expect(titles).not.toContain('Poker');
   });
 
   it('shows the server message when a request fails', async () => {

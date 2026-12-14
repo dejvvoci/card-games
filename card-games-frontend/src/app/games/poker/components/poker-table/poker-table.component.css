@@ -1,0 +1,309 @@
+:host {
+  display: block;
+  width: 100%;
+  max-width: 880px;
+}
+
+.table {
+  position: relative;
+  height: 500px;
+}
+
+.felt {
+  position: absolute;
+  inset: 40px 52px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #17714a, var(--color-primary) 60%);
+  border: 14px solid var(--color-quinary);
+  box-shadow:
+    inset 0 0 0 3px var(--color-tertiary),
+    0 18px 40px -12px rgba(85, 23, 36, 0.45);
+}
+
+.center {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-on-primary);
+  text-align: center;
+  white-space: nowrap;
+}
+.total {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: var(--weight-semibold);
+  animation: pop 0.3s ease-out;
+}
+.board {
+  display: flex;
+  gap: 6px;
+}
+.board app-poker-card,
+.slot {
+  width: 52px;
+}
+.slot {
+  aspect-ratio: 70 / 98;
+  border-radius: 7px;
+  border: 1.5px dashed rgba(248, 244, 236, 0.35);
+}
+.pots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  max-width: 290px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+}
+.pots li {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-deep);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+}
+.street {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.seat {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%);
+  width: 118px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.seat.human {
+  width: 150px;
+}
+.hole {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  min-height: 56px;
+  align-items: flex-end;
+}
+.hole app-poker-card {
+  width: 40px;
+}
+.human .hole {
+  min-height: 76px;
+}
+.human .hole app-poker-card {
+  width: 54px;
+}
+
+.plate {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 6px;
+  padding: 4px 8px 4px 5px;
+  background: var(--color-surface);
+  border: 2px solid transparent;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 4px 12px -4px rgba(33, 31, 26, 0.35);
+  line-height: 1.2;
+}
+.avatar {
+  grid-row: span 2;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-quinary);
+  color: var(--color-text-on-quinary);
+  font-family: var(--font-display);
+  font-weight: var(--weight-semibold);
+}
+.human .avatar {
+  background: var(--color-tertiary);
+}
+.name {
+  font-size: 12px;
+  font-weight: var(--weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stack {
+  font-size: 13px;
+  color: var(--color-quinary-deep);
+  font-weight: var(--weight-semibold);
+}
+
+.badges {
+  position: absolute;
+  top: -9px;
+  right: 2px;
+  display: flex;
+  gap: 2px;
+}
+.badge {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 2px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-tertiary-soft);
+  border: 1px solid var(--color-tertiary-deep);
+  color: var(--color-tertiary-deep);
+  font-size: 9px;
+  font-weight: var(--weight-semibold);
+}
+.badge[data-badge='D'] {
+  background: var(--color-surface);
+}
+
+.below {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  min-height: 19px;
+}
+.bet,
+.status {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.bet {
+  background: var(--color-tertiary-soft);
+  color: var(--color-tertiary-deep);
+  animation: pop 0.3s ease-out;
+}
+.bet::before {
+  content: '● ';
+  color: var(--color-tertiary);
+}
+.status {
+  background: var(--color-surface-tint);
+  color: var(--color-text-muted);
+}
+
+.active .plate {
+  border-color: var(--color-tertiary);
+  box-shadow: 0 0 0 4px rgba(214, 164, 62, 0.65);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.folded .plate {
+  opacity: 0.6;
+}
+.winner .plate {
+  border-color: var(--color-tertiary);
+  background: var(--color-tertiary-soft);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 7px rgba(214, 164, 62, 0.25);
+  }
+}
+
+/* Telefon: ovali bëhet vertikal dhe gjithçka zvogëlohet */
+@media (max-width: 679px) {
+  .table {
+    height: 540px;
+    height: clamp(450px, calc(100dvh - 250px), 580px);
+  }
+  .felt {
+    inset: 26px 18px;
+    border-width: 10px;
+    border-radius: 46% / 32%;
+  }
+  .seat {
+    left: var(--mx);
+    top: var(--my);
+    width: 94px;
+  }
+  .seat.human {
+    width: 128px;
+  }
+  .hole {
+    min-height: 44px;
+  }
+  .hole app-poker-card {
+    width: 31px;
+  }
+  .human .hole {
+    min-height: 64px;
+  }
+  .human .hole app-poker-card {
+    width: 45px;
+  }
+  .avatar {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  .plate {
+    column-gap: 4px;
+    padding: 3px 6px 3px 3px;
+  }
+  /* qendra duhet të hyjë mes vendeve të sipërme dhe të poshtme anësore */
+  .center {
+    top: 49%;
+    gap: 4px;
+  }
+  .board {
+    gap: 4px;
+  }
+  .board app-poker-card,
+  .slot {
+    width: 40px;
+  }
+  .total {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  .pots {
+    max-width: 220px;
+    gap: 3px;
+  }
+  .pots li {
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  .street {
+    font-size: 10px;
+    line-height: 1.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .total,
+  .bet,
+  .active .plate {
+    animation: none;
+  }
+}

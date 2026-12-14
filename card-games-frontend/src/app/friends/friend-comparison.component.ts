@@ -51,6 +51,20 @@ function cardRows(me: PlayerStats, friend: PlayerStats, key: keyof PlayerStats['
   return rows;
 }
 
+function pokerRows(me: PlayerStats, friend: PlayerStats): Row[] {
+  const a = me.poker;
+  const b = friend.poker;
+  if (!a || !b) return [];
+  const rate = (won: number, played: number) => (played ? Math.round((100 * won) / played) : null);
+  return [
+    row('Duar të luajtura', a.handsPlayed, b.handsPlayed, 'none'),
+    row('Duar të fituara', a.handsWon, b.handsWon, 'higher'),
+    row('% fitoreve', rate(a.handsWon, a.handsPlayed), rate(b.handsWon, b.handsPlayed), 'higher', (v) => `${v}%`),
+    // shuma varet nga çipat fillestare që zgjedh secili, ndaj s'shënohet se kush është "më mirë"
+    row('Pot-i më i madh', a.biggestPot, b.biggestPot, 'none'),
+  ];
+}
+
 @Component({
   selector: 'app-friend-comparison',
   standalone: true,
@@ -126,6 +140,11 @@ export class FriendComparisonComponent {
         formatTime,
       ),
     ]);
-    return [...cards, { title: 'Sudoku', rows: sudoku }];
+    const poker = pokerRows(me, friend);
+    return [
+      ...cards,
+      { title: 'Sudoku', rows: sudoku },
+      ...(poker.length ? [{ title: 'Poker', rows: poker }] : []),
+    ];
   });
 }

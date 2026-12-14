@@ -21,7 +21,8 @@ import java.util.List;
 public class RowLevelSecurity {
 
     private static final Logger log = LoggerFactory.getLogger(RowLevelSecurity.class);
-    private static final List<String> TABLES = List.of("app_user", "game_result", "sudoku_result", "friendship");
+    private static final List<String> TABLES = List.of("app_user", "game_result", "sudoku_result", "friendship",
+            "poker_hand_result");
 
     private final DataSource dataSource;
 

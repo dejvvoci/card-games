@@ -1,11 +1,12 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService, GameStats } from '../auth/auth.service';
+import { PokerResultsService, PokerStats } from '../games/poker/services/poker-results.service';
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../games/sudoku/engine/difficulty';
 import { formatTime } from '../games/sudoku/format-time';
 import { SudokuResultsService, SudokuStats } from '../games/sudoku/services/sudoku-results.service';
 
-type GameTypeKey = 'PESEKATESH' | 'PESEQINDSH' | 'DERR' | 'SUDOKU';
+type GameTypeKey = 'PESEKATESH' | 'PESEQINDSH' | 'DERR' | 'SUDOKU' | 'POKER';
 
 interface GameFilterOption {
   key: GameTypeKey;
@@ -37,6 +38,21 @@ interface GameFilterOption {
         </div>
       </div>
 
+      <div class="stats-grid" *ngIf="selectedGame==='POKER' && poker as p">
+        <div class="stat-card">
+          <span class="stat-value">{{ p.handsPlayed }}</span>
+          <span class="stat-label">Duar të luajtura</span>
+        </div>
+        <div class="stat-card highlight">
+          <span class="stat-value">{{ p.handsWon }}</span>
+          <span class="stat-label">Duar të fituara</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value">{{ p.biggestPot }}</span>
+          <span class="stat-label">Pot-i më i madh i fituar</span>
+        </div>
+      </div>
+
       <div class="stats-grid" *ngIf="selectedGame!=='SUDOKU' && stats as s">
         <div class="stat-card">
           <span class="stat-value">{{ s.gamesPlayed }}</span>
@@ -59,7 +75,7 @@ interface GameFilterOption {
           <span class="stat-label">Vend i 4-t</span>
         </div>
       </div>
-      <p class="hint" *ngIf="!loadError && !stats && !sudoku">Duke ngarkuar...</p>
+      <p class="hint" *ngIf="!loadError && !stats && !sudoku && !poker">Duke ngarkuar...</p>
       <p class="hint error" *ngIf="loadError">{{ loadError }}</p>
     </div>
   `,
@@ -148,18 +164,21 @@ export class StatsPageComponent implements OnInit {
     { key: 'PESEQINDSH', label: 'Peseqindsh' },
     { key: 'DERR', label: 'Derri në Dorë' },
     { key: 'SUDOKU', label: 'Sudoku' },
+    { key: 'POKER', label: 'Poker' },
   ];
 
   selectedGame: GameTypeKey = 'PESEKATESH';
   stats: GameStats | null = null;
   loadError: string | null = null;
   sudoku: SudokuStats | null = null;
+  poker: PokerStats | null = null;
   readonly difficulties = DIFFICULTIES;
   readonly difficultyLabel = DIFFICULTY_LABEL;
   readonly formatTime = formatTime;
 
   constructor(private auth: AuthService, private cdr: ChangeDetectorRef,
-              private sudokuResults: SudokuResultsService) {}
+              private sudokuResults: SudokuResultsService,
+              private pokerResults: PokerResultsService) {}
 
   ngOnInit(): void {
     this.loadStats();
@@ -175,11 +194,15 @@ export class StatsPageComponent implements OnInit {
     const game = this.selectedGame;
     this.stats = null;
     this.sudoku = null;
+    this.poker = null;
     this.loadError = null;
     try {
       if (game === 'SUDOKU') {
         const sudoku = await this.sudokuResults.getStats();
         if (this.selectedGame === game) this.sudoku = sudoku;
+      } else if (game === 'POKER') {
+        const poker = await this.pokerResults.getStats();
+        if (this.selectedGame === game) this.poker = poker;
       } else {
         const stats = await this.auth.getStats(game);
         // përdoruesi mund të ketë ndërruar tab ndërkohë

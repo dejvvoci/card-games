@@ -14,7 +14,7 @@ interface GameOption {
   route: string;
   cornerLabel: string;   // p.sh. "4P" (si vlerë e një letre, por për numrin e lojtarëve)
   centerIcon: string;    // simboli i madh qendror i "letrës"
-  accent: 'primary' | 'accent' | 'tertiary' | 'quaternary';
+  accent: 'primary' | 'accent' | 'tertiary' | 'quaternary' | 'quinary';
   tilt: number;          // rrotullim i lehtë si letra e shpërndara në tavolinë
 }
 
@@ -72,6 +72,16 @@ export class GameSelectorComponent {
       centerIcon: '9',
       accent: 'quaternary',
       tilt: 3,
+    },
+    {
+      id: 'poker',
+      name: 'Poker',
+      description: 'Texas Hold’em kundër bot-eve — vetëm çipa virtualë.',
+      route: '/poker',
+      cornerLabel: '6P',
+      centerIcon: '♥',
+      accent: 'quinary',
+      tilt: -3,
     },
   ];
 

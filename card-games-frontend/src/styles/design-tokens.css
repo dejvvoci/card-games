@@ -43,6 +43,11 @@
   --color-text-on-quaternary: #FBF5FA;
   --shadow-soft-quaternary: 0 10px 30px -8px rgba(107, 63, 105, 0.22);
 
+  --color-quinary: #7A2436;          /* Verë e errët - identiteti i Pokerit */
+  --color-quinary-deep: #551724;
+  --color-text-on-quinary: #FDF3F4;
+  --shadow-soft-quinary: 0 10px 30px -8px rgba(122, 36, 54, 0.22);
+
   --color-text: #211F1A;            /* "e zezë" e ngrohtë, pak më e thellë për lexueshmëri */
   --color-text-muted: #55503F;      /* muted i ngrohtë, por me kontrast të mjaftueshëm (jo më i zbehtë) */
   --color-text-on-primary: #F8F4EC;

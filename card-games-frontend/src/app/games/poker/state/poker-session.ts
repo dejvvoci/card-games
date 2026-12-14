@@ -1,0 +1,104 @@
+/** Një ndeshje Poker: zgjedhjet para lojës, tavolina dhe hapat e saj. Funksione të pastra. */
+import { chooseAction } from '../bots/simple-bot';
+import { RandomInt, shuffledDeck } from '../engine/deck';
+import {
+  MAX_PLAYERS,
+  advance,
+  applyAction,
+  createTable,
+  getPublicState,
+  getValidActions,
+  startHand,
+} from '../engine/table';
+import { Seat, Table } from '../engine/types';
+
+export interface PokerSetup {
+  bots: number;
+  startingStack: number;
+  smallBlind: number;
+  bigBlind: number;
+}
+
+export interface PokerSession {
+  /** Dallon ndeshjet: bashkë me numrin e dorës bën id-në e rezultatit që shkon te serveri */
+  id: string;
+  setup: PokerSetup;
+  table: Table;
+}
+
+export const HUMAN_ID = 'ti';
+export const MAX_BOTS = MAX_PLAYERS - 1;
+export const MAX_STACK = 1_000_000;
+export const DEFAULT_SETUP: PokerSetup = {
+  bots: 3,
+  startingStack: 1000,
+  smallBlind: 5,
+  bigBlind: 10,
+};
+
+const BOT_NAMES = ['Arta', 'Besi', 'Drita', 'Genti', 'Era'];
+
+/** Mesazhi i gabimit për zgjedhje të pavlefshme; null kur gjithçka është në rregull */
+export function setupError({
+  bots,
+  startingStack,
+  smallBlind,
+  bigBlind,
+}: PokerSetup): string | null {
+  if (!Number.isInteger(bots) || bots < 1 || bots > MAX_BOTS) {
+    return `Zgjidh nga 1 deri në ${MAX_BOTS} bot-e.`;
+  }
+  if (![startingStack, smallBlind, bigBlind].every((v) => Number.isInteger(v) && v > 0)) {
+    return 'Shkruaj numra të plotë më të mëdhenj se 0.';
+  }
+  if (startingStack > MAX_STACK) return "Çipat fillestare s'mund të kalojnë 1 000 000.";
+  if (smallBlind > bigBlind) return "Small blind s'mund të jetë më i madh se big blind.";
+  if (bigBlind * 10 > startingStack) {
+    return 'Çipat fillestare duhet të jenë të paktën 10 herë big blind-i.';
+  }
+  return null;
+}
+
+export function newSession(setup: PokerSetup, random: RandomInt): PokerSession {
+  const seats: Seat[] = [
+    { id: HUMAN_ID, name: 'Ti', isHuman: true },
+    ...BOT_NAMES.slice(0, setup.bots).map((name, i) => ({
+      id: `bot-${i + 1}`,
+      name,
+      isHuman: false,
+    })),
+  ];
+  const table = createTable(seats, setup, random(seats.length));
+  return {
+    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+    setup: { ...setup },
+    table: nextHand(table, random),
+  };
+}
+
+export const nextHand = (table: Table, random: RandomInt): Table =>
+  startHand(table, shuffledDeck(random));
+
+/** Çfarë pret tavolina: veprimin tim, një bot, fazën tjetër, ose asgjë (dora mbaroi) */
+export type Pending = 'human' | 'bot' | 'advance' | 'none';
+
+export function pendingStep(table: Table): Pending {
+  if (table.street === 'HAND_END') return 'none';
+  if (table.toAct === null) return 'advance';
+  return table.players[table.toAct].isHuman ? 'human' : 'bot';
+}
+
+/** Kryen hapin që s'varet nga lojtari; bot-i vendos vetëm mbi atë që sheh publikisht */
+export function autoStep(table: Table, random: RandomInt): Table {
+  const pending = pendingStep(table);
+  if (pending === 'advance') return advance(table);
+  if (pending !== 'bot') return table;
+  const { id } = table.players[table.toAct!];
+  const action = chooseAction(getPublicState(table, id), getValidActions(table, id)!, random);
+  return applyAction(table, id, action);
+}
+
+/** Çipat që fitoi ky lojtar nga pot-et e dorës së mbaruar (0 = s'e fitoi dorën) */
+export function chipsWon(table: Table, playerId: string): number {
+  return (table.result?.pots ?? []).reduce((sum, pot) => sum + (pot.shares[playerId] ?? 0), 0);
+}

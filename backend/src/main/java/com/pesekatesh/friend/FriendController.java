@@ -1,5 +1,6 @@
 package com.pesekatesh.friend;
 
+import com.pesekatesh.poker.PokerStatsService;
 import com.pesekatesh.stats.GameResultService;
 import com.pesekatesh.stats.GameType;
 import com.pesekatesh.stats.StatsResponse;
@@ -30,7 +31,8 @@ public class FriendController {
     public record RequestResult(boolean accepted) {}
 
     public record PlayerStats(Map<GameType, StatsResponse> games,
-                              Map<String, SudokuStatsService.LevelStats> sudoku) {}
+                              Map<String, SudokuStatsService.LevelStats> sudoku,
+                              PokerStatsService.Stats poker) {}
 
     public record Comparison(String username, PlayerStats me, PlayerStats friend) {}
 
@@ -39,15 +41,17 @@ public class FriendController {
     private final FriendshipRepository friendships;
     private final GameResultService gameResults;
     private final SudokuStatsService sudokuStats;
+    private final PokerStatsService pokerStats;
 
     public FriendController(AuthTokenService tokenService, UserRepository userRepository,
                             FriendshipRepository friendships, GameResultService gameResults,
-                            SudokuStatsService sudokuStats) {
+                            SudokuStatsService sudokuStats, PokerStatsService pokerStats) {
         this.tokenService = tokenService;
         this.userRepository = userRepository;
         this.friendships = friendships;
         this.gameResults = gameResults;
         this.sudokuStats = sudokuStats;
+        this.pokerStats = pokerStats;
     }
 
     @GetMapping
@@ -141,7 +145,7 @@ public class FriendController {
     private PlayerStats statsOf(User user) {
         Map<GameType, StatsResponse> games = new EnumMap<>(GameType.class);
         for (GameType type : GameType.values()) games.put(type, gameResults.getStats(user, type));
-        return new PlayerStats(games, sudokuStats.statsFor(user));
+        return new PlayerStats(games, sudokuStats.statsFor(user), pokerStats.statsFor(user));
     }
 
     private ResponseEntity<?> withUser(String authHeader, Function<User, ResponseEntity<?>> action) {

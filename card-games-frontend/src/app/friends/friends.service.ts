@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService, GameStats } from '../auth/auth.service';
+import { PokerStats } from '../games/poker/services/poker-results.service';
 import { SudokuStats } from '../games/sudoku/services/sudoku-results.service';
 
 export interface FriendRef {
@@ -20,6 +21,8 @@ export interface FriendsOverview {
 export interface PlayerStats {
   games: Record<'PESEKATESH' | 'PESEQINDSH' | 'DERR', GameStats>;
   sudoku: SudokuStats;
+  /** Mungon derisa backend-i i ri të jetë vendosur */
+  poker?: PokerStats;
 }
 
 export interface Comparison {
