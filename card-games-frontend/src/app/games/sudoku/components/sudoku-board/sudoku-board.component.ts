@@ -42,6 +42,7 @@ export class SudokuBoardComponent {
   readonly difficulties = DIFFICULTIES;
   readonly labels = DIFFICULTY_LABEL;
   readonly formatTime = formatTime;
+  readonly hintsLeft = state.hintsLeft;
 
   readonly game = signal<state.SudokuGame | null>(loadGame(this.user));
   /** true = ekrani i zgjedhjes së nivelit */
@@ -209,7 +210,6 @@ export class SudokuBoardComponent {
       clientId: game.id,
       difficulty: game.difficulty,
       timeMs: Math.max(1, Math.round(game.elapsedMs)),
-      mistakes: game.mistakes,
       hints: game.hints,
     });
     this.saveFailed.set(!saved);

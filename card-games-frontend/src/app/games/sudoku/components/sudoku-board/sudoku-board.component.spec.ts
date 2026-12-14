@@ -37,8 +37,26 @@ describe('SudokuBoardComponent', () => {
 
     expect(el.querySelector('[role="dialog"]')?.textContent).toContain('Urime');
     const request = TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/sudoku/results'));
-    expect(request.request.body).toMatchObject({ difficulty: 'easy', hints: 0, mistakes: 0 });
+    expect(request.request.body).toMatchObject({ difficulty: 'easy', hints: 0 });
+    expect(request.request.body).not.toHaveProperty('mistakes');
     request.flush({});
+  });
+
+  it('has conflicts marked by default and disables the hint button after three hints', async () => {
+    const fixture = TestBed.createComponent(SudokuBoardComponent);
+    const el = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance.start('easy', 3);
+    await fixture.whenStable();
+    const hint = el.querySelector<HTMLButtonElement>('[data-action="hint"]')!;
+
+    expect(el.querySelector<HTMLInputElement>('.setting input')!.checked).toBe(true);
+    expect(hint.textContent).toContain('Hint (3)');
+    for (let n = 0; n < 3; n++) hint.click();
+    await fixture.whenStable();
+
+    expect(hint.disabled).toBe(true);
+    expect(hint.textContent).toContain('Hint (0)');
+    expect(el.textContent).not.toContain('Gabime');
   });
 
   it('hides the grid while paused and restores progress after a reload', async () => {

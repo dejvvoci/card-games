@@ -154,10 +154,18 @@
     <app-playing-card [suit]="fd.card?.suit ?? null" [rank]="fd.card?.rank ?? null" [faceDown]="!fd.arrived" [width]="60"></app-playing-card>
   </div>
 
+  <!-- Tërheqja e një lojtari tjetër: letra e kthyer shkon nga njëri vend te tjetri -->
+  <div class="other-draw-card"
+       *ngIf="otherDraw as od"
+       [ngClass]="['at-' + (od.arrived ? od.to : od.from), od.arrived && od.paired ? 'paired' : '']">
+    <app-playing-card [faceDown]="true" [width]="48"></app-playing-card>
+  </div>
+
   </div><!-- /.felt-surface -->
 
   <!-- Overlay i tërheqjes: kur është radha ime, letrat e kundërshtarit zmadhohen dhe qendrohen -->
-  <div class="draw-overlay" *ngIf="isMyTurn && holderPlayer as h">
+  <!-- pret sa të mbarojë tërheqja e lojtarit para meje, që të shihet edhe ajo -->
+  <div class="draw-overlay" *ngIf="!otherDraw && isMyTurn && holderPlayer as h">
     <div class="draw-overlay-content">
       <p class="draw-overlay-title">👉 Tërhiq një letër nga {{ h.username }}</p>
       <div class="draw-overlay-cards">

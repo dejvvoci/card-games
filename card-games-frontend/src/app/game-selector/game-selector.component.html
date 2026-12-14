@@ -16,6 +16,12 @@
   <div class="tab-switcher">
     <button [class.active]="activeTab==='games'" (click)="activeTab='games'">Lojërat</button>
     <button [class.active]="activeTab==='stats'" (click)="activeTab='stats'">Statistikat</button>
+    <button [class.active]="activeTab==='friends'" (click)="activeTab='friends'">
+      Miqtë
+      <span class="tab-badge" *ngIf="friends.incomingCount()" [attr.aria-label]="'kërkesa të reja: ' + friends.incomingCount()">
+        {{ friends.incomingCount() }}
+      </span>
+    </button>
   </div>
 
   <ng-container *ngIf="activeTab==='games'">
@@ -56,4 +62,5 @@
   </ng-container>
 
   <app-stats-page *ngIf="activeTab==='stats'"></app-stats-page>
+  <app-friends-page *ngIf="activeTab==='friends'"></app-friends-page>
 </div>

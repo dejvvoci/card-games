@@ -1,0 +1,88 @@
+<div class="friends-page">
+  @if (comparison(); as data) {
+    <button type="button" class="btn back" (click)="comparison.set(null)">← Kthehu te miqtë</button>
+    <h2>Ti dhe {{ data.username }}</h2>
+    <app-friend-comparison [data]="data" />
+  } @else {
+    <p class="eyebrow">Krahaso statistikat</p>
+    <h2>Miqtë</h2>
+
+    <form class="add" (submit)="send($event)">
+      <input
+        type="text"
+        aria-label="Emri i përdoruesit të mikut"
+        placeholder="Emri i përdoruesit të mikut"
+        maxlength="20"
+        autocapitalize="none"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        [value]="username()"
+        (input)="username.set($any($event.target).value)"
+      />
+      <button type="submit" class="btn primary" [disabled]="busy() || !username().trim()">Shto mik</button>
+    </form>
+
+    @if (notice(); as n) {
+      <p class="notice" [class.error]="n.error" role="status">{{ n.text }}</p>
+    }
+
+    @if (overview(); as lists) {
+      @if (lists.incoming.length) {
+        <section>
+          <h3>Kërkesa për ty</h3>
+          <ul>
+            @for (request of lists.incoming; track request.id) {
+              <li>
+                <span class="name">{{ request.username }}</span>
+                <button type="button" class="btn primary" [disabled]="busy()" (click)="accept(request)">Prano</button>
+                <button type="button" class="btn" [disabled]="busy()" (click)="remove(request)">Refuzo</button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section>
+        <h3>Miqtë e mi</h3>
+        @if (lists.friends.length) {
+          <ul>
+            @for (friend of lists.friends; track friend.id) {
+              <li>
+                <span class="name">{{ friend.username }}</span>
+                @if (removing() === friend.id) {
+                  <span class="ask">Ta heq?</span>
+                  <button type="button" class="btn danger" [disabled]="busy()" (click)="remove(friend)">Po</button>
+                  <button type="button" class="btn" (click)="removing.set(null)">Jo</button>
+                } @else {
+                  <button type="button" class="btn primary" [disabled]="busy()" (click)="compare(friend)">Krahaso</button>
+                  <button type="button" class="btn" (click)="removing.set(friend.id)">Hiq</button>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty">
+            Ende s'ke miq. Shkruaj emrin e përdoruesit të një miku dhe dërgoji një kërkesë.
+          </p>
+        }
+      </section>
+
+      @if (lists.outgoing.length) {
+        <section>
+          <h3>Në pritje të përgjigjes</h3>
+          <ul>
+            @for (request of lists.outgoing; track request.id) {
+              <li>
+                <span class="name">{{ request.username }}</span>
+                <button type="button" class="btn" [disabled]="busy()" (click)="remove(request)">Anulo</button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    } @else if (busy()) {
+      <p class="empty">Duke ngarkuar...</p>
+    }
+  }
+</div>

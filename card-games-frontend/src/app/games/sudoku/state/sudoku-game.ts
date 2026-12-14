@@ -1,5 +1,5 @@
 /** Gjendja e një loje Sudoku si funksione të pastra: çdo veprim kthen një objekt të ri. */
-import { CELLS, PEERS, colOf, isComplete, isValidMove, rowOf } from '../engine/board';
+import { CELLS, PEERS, isComplete } from '../engine/board';
 import { Difficulty, generate } from '../engine/generator';
 
 export interface Snapshot {
@@ -17,12 +17,12 @@ export interface SudokuGame extends Snapshot {
   undo: Snapshot[];
   redo: Snapshot[];
   elapsedMs: number;
-  mistakes: number;
   hints: number;
   completed: boolean;
 }
 
 const HISTORY_LIMIT = 200;
+export const MAX_HINTS = 3;
 
 export function newGame(difficulty: Difficulty, seed?: number): SudokuGame {
   const { puzzle, solution, seed: usedSeed } = generate(difficulty, seed);
@@ -37,7 +37,6 @@ export function newGame(difficulty: Difficulty, seed?: number): SudokuGame {
     undo: [],
     redo: [],
     elapsedMs: 0,
-    mistakes: 0,
     hints: 0,
     completed: false,
   };
@@ -74,9 +73,7 @@ function place(game: SudokuGame, i: number, v: number): SudokuGame {
 
 export function setValue(game: SudokuGame, i: number, v: number): SudokuGame {
   if (!canEdit(game, i) || game.values[i] === v) return game;
-  // Gabim = vendosje që bie ndesh me rregullat (jo krahasim me zgjidhjen, që të mos zbulohet përgjigjja)
-  const mistake = !isValidMove(game.values, rowOf(i), colOf(i), v);
-  return { ...place(game, i, v), mistakes: game.mistakes + (mistake ? 1 : 0) };
+  return place(game, i, v);
 }
 
 export function toggleNote(game: SudokuGame, i: number, v: number): SudokuGame {
@@ -117,9 +114,12 @@ export function redo(game: SudokuGame): SudokuGame {
   };
 }
 
+/** Lojërat e ruajtura para kufirit mund të kenë më shumë se MAX_HINTS */
+export const hintsLeft = (game: SudokuGame): number => Math.max(0, MAX_HINTS - game.hints);
+
 /** Zbulon qelizën e zgjedhur, ose të parën bosh/të gabuar. Kthen edhe qelizën e zbuluar. */
 export function hint(game: SudokuGame, selected: number | null): { game: SudokuGame; index: number | null } {
-  if (game.completed) return { game, index: null };
+  if (game.completed || !hintsLeft(game)) return { game, index: null };
   const needsHelp = (i: number) => !isGiven(game, i) && game.values[i] !== game.solution[i];
   const index =
     selected !== null && needsHelp(selected) ? selected : game.values.findIndex((_, i) => needsHelp(i));
@@ -127,7 +127,7 @@ export function hint(game: SudokuGame, selected: number | null): { game: SudokuG
   return { game: { ...place(game, index, game.solution[index]), hints: game.hints + 1 }, index };
 }
 
-/** Kthen rrjetën në fillim. Koha dhe hint-et mbeten, që koha më e mirë të jetë e ndershme. */
+/** Kthen rrjetën në fillim. Koha dhe hint-et e përdorura mbeten: restart-i s'jep hint-e të reja. */
 export function restart(game: SudokuGame): SudokuGame {
   return {
     ...game,
@@ -135,7 +135,6 @@ export function restart(game: SudokuGame): SudokuGame {
     notes: new Array<number>(CELLS).fill(0),
     undo: [],
     redo: [],
-    mistakes: 0,
     completed: false,
   };
 }

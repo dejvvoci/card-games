@@ -7,9 +7,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 /** Rezultatet dhe kohët më të mira te Sudoku (vetëm për përdorues të loguar) */
@@ -17,22 +14,21 @@ import java.util.Optional;
 @RequestMapping("/api/sudoku")
 public class SudokuController {
 
-    private static final List<String> DIFFICULTIES = List.of("easy", "medium", "hard");
     private static final long MAX_TIME_MS = 7L * 24 * 60 * 60 * 1000;
 
-    public record ResultRequest(String clientId, String difficulty, long timeMs, int mistakes, int hints) {}
-
-    public record LevelStats(long solved, Long bestTimeMs) {}
+    public record ResultRequest(String clientId, String difficulty, long timeMs, int hints) {}
 
     private final AuthTokenService tokenService;
     private final UserRepository userRepository;
     private final SudokuResultRepository results;
+    private final SudokuStatsService statsService;
 
     public SudokuController(AuthTokenService tokenService, UserRepository userRepository,
-                            SudokuResultRepository results) {
+                            SudokuResultRepository results, SudokuStatsService statsService) {
         this.tokenService = tokenService;
         this.userRepository = userRepository;
         this.results = results;
+        this.statsService = statsService;
     }
 
     @PostMapping("/results")
@@ -42,14 +38,14 @@ public class SudokuController {
         if (user.isEmpty()) return unauthorized();
 
         boolean valid = request.clientId() != null && !request.clientId().isBlank() && request.clientId().length() <= 64
-                && request.difficulty() != null && DIFFICULTIES.contains(request.difficulty())
+                && request.difficulty() != null && SudokuStatsService.DIFFICULTIES.contains(request.difficulty())
                 && request.timeMs() > 0 && request.timeMs() <= MAX_TIME_MS
-                && request.mistakes() >= 0 && request.hints() >= 0 && request.hints() <= 81;
+                && request.hints() >= 0 && request.hints() <= 81;
         if (!valid) return ResponseEntity.badRequest().body("Rezultat i pavlefshëm.");
 
         if (!results.existsByClientId(request.clientId())) {
             results.save(new SudokuResult(user.get(), request.clientId(), request.difficulty(),
-                    request.timeMs(), request.mistakes(), request.hints()));
+                    request.timeMs(), request.hints()));
         }
         return ResponseEntity.noContent().build();
     }
@@ -59,14 +55,7 @@ public class SudokuController {
         Optional<User> user = currentUser(authHeader);
         if (user.isEmpty()) return unauthorized();
 
-        Map<String, LevelStats> stats = new LinkedHashMap<>();
-        for (String difficulty : DIFFICULTIES) {
-            Long best = results.findFirstByUserAndDifficultyAndHintsOrderByTimeMsAsc(user.get(), difficulty, 0)
-                    .map(SudokuResult::getTimeMs)
-                    .orElse(null);
-            stats.put(difficulty, new LevelStats(results.countByUserAndDifficulty(user.get(), difficulty), best));
-        }
-        return ResponseEntity.ok(stats);
+        return ResponseEntity.ok(statsService.statsFor(user.get()));
     }
 
     private Optional<User> currentUser(String authHeader) {

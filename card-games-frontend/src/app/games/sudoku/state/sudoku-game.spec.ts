@@ -24,14 +24,6 @@ describe('sudoku game state', () => {
     expect(state.noteValues(g.notes[peer])).toEqual([]);
   });
 
-  it('counts a mistake only for a rule conflict', () => {
-    const g = game();
-    const i = emptyCells(g)[0];
-    const clash = g.values[PEERS[i].find((j) => g.values[j])!];
-    expect(state.setValue(g, i, clash).mistakes).toBe(1);
-    expect(state.setValue(g, i, g.solution[i]).mistakes).toBe(0);
-  });
-
   it('supports undo and redo', () => {
     const g = game();
     const i = emptyCells(g)[0];
@@ -51,6 +43,17 @@ describe('sudoku game state', () => {
     expect(restarted.values).toEqual(g.puzzle);
     expect(restarted.hints).toBe(1);
     expect(restarted.elapsedMs).toBe(9000);
+  });
+
+  it('allows at most three hints per game, even after restart or undo', () => {
+    let g = game();
+    for (let n = 0; n < state.MAX_HINTS; n++) g = state.hint(g, null).game;
+    expect(g.hints).toBe(3);
+    expect(state.hintsLeft(g)).toBe(0);
+    for (const next of [g, state.restart(g), state.undo(g)]) {
+      expect(state.hint(next, null)).toEqual({ game: next, index: null });
+    }
+    expect(state.hintsLeft({ ...g, hints: 40 })).toBe(0);
   });
 
   it('detects the win', () => {

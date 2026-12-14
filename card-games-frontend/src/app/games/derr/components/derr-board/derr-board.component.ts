@@ -13,6 +13,10 @@ import { saveGameSession, loadGameSession, clearGameSession } from '../../../../
 
 const SESSION_KEY = 'derr';
 
+/** Vendet rreth tavolinës, në drejtim orar duke nisur nga unë */
+const SEAT_POSITIONS = ['bottom', 'left', 'top', 'right'] as const;
+type SeatPosition = (typeof SEAT_POSITIONS)[number];
+
 @Component({
   selector: 'app-derr-board',
   standalone: true,
@@ -49,6 +53,10 @@ export class DerrBoardComponent implements OnInit, OnDestroy {
   /** Letra "fluturuese": animacioni nga dora e kundërshtarit te dora ime, kur unë jam duke tërhequr */
   flyingDraw: { direction: 'top' | 'left' | 'right'; card: Card | null; arrived: boolean; burn: boolean; fadeOut: boolean } | null = null;
 
+  /** Letra e kthyer që shkon nga holder-i te lojtari që po tërheq, kur ai s'jam unë (p.sh. një BOT) */
+  otherDraw: { from: SeatPosition; to: SeatPosition; arrived: boolean; paired: boolean } | null = null;
+  private otherDrawTimers: ReturnType<typeof setTimeout>[] = [];
+
   /** true për një çast të shkurtër pas shpërndarjes fillestare — nxit animacionin e "hedhjes" së letrave në dorë */
   justDealt = false;
 
@@ -69,6 +77,7 @@ export class DerrBoardComponent implements OnInit, OnDestroy {
       this.ws.state$.subscribe((s) => {
         if (s) this.detectEscape(this.state, s);
         if (s) this.detectDrawAnimation(this.state, s);
+        if (s) this.detectOtherDraw(this.state, s);
         const wasWaiting = this.state?.phase === 'WAITING_FOR_PLAYERS';
         this.state = s;
         if (s) {
@@ -123,6 +132,7 @@ export class DerrBoardComponent implements OnInit, OnDestroy {
     this.subs.forEach((s) => s.unsubscribe());
     if (this.lobbyCountdownTimer) clearInterval(this.lobbyCountdownTimer);
     if (this.escapeMessageTimer) clearTimeout(this.escapeMessageTimer);
+    this.otherDrawTimers.forEach(clearTimeout);
     this.voiceChat.leave();
     if (this.joined) this.ws.disconnect();
   }
@@ -188,6 +198,31 @@ export class DerrBoardComponent implements OnInit, OnDestroy {
         }
       }, 560);
     }, 20);
+  }
+
+  /** Zbulon tërheqjen e një lojtari tjetër: holder-it i është pakësuar dora dhe s'isha unë ai që tërhoqi */
+  private detectOtherDraw(prev: DerrStateView | null, next: DerrStateView): void {
+    if (!prev || prev.phase !== 'PLAYING') return;
+    const myself = this.me;
+    if (!myself || prev.drawerSeat === myself.seatIndex) return;
+    const holderCards = (s: DerrStateView) =>
+      s.players.find((p) => p.seatIndex === prev.holderSeat)?.cardsInHand ?? 0;
+    if (holderCards(next) >= holderCards(prev)) return;
+
+    const position = (seat: number) => SEAT_POSITIONS[(seat - myself.seatIndex + 4) % 4];
+    const paired = next.burnedPairs.length > prev.burnedPairs.length;
+    this.otherDrawTimers.forEach(clearTimeout);
+    this.otherDraw = { from: position(prev.holderSeat), to: position(prev.drawerSeat), arrived: false, paired };
+    this.otherDrawTimers = [
+      setTimeout(() => {
+        if (this.otherDraw) this.otherDraw = { ...this.otherDraw, arrived: true };
+        this.cdr.markForCheck();
+      }, 20),
+      setTimeout(() => {
+        this.otherDraw = null;
+        this.cdr.markForCheck();
+      }, paired ? 1200 : 900),
+    ];
   }
 
   /** Nis animacionin e "hedhjes" së letrave në dorë pas shpërndarjes fillestare */

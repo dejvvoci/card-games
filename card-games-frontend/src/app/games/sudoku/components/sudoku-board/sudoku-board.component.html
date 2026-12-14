@@ -21,8 +21,6 @@
       <div class="status">
         <span>{{ labels[game()!.difficulty] }}</span>
         <span role="timer" aria-label="Koha">⏱ {{ formatTime(elapsedMs()) }}</span>
-        <span>Gabime: {{ game()!.mistakes }}</span>
-        <span>Hint: {{ game()!.hints }}</span>
       </div>
       <button type="button" class="chip" [disabled]="game()!.completed" (click)="togglePause()">
         {{ paused() ? '▶ Vazhdo' : '⏸ Pauzë' }}
@@ -70,8 +68,15 @@
       >
         ✎ Shënime
       </button>
-      <button type="button" class="chip" [disabled]="paused() || game()!.completed" (click)="hint()">
-        💡 Hint
+      <button
+        type="button"
+        class="chip"
+        data-action="hint"
+        [disabled]="!hintsLeft(game()!) || paused() || game()!.completed"
+        [attr.aria-label]="'Hint, të mbetura: ' + hintsLeft(game()!)"
+        (click)="hint()"
+      >
+        💡 Hint ({{ hintsLeft(game()!) }})
       </button>
     </div>
 
@@ -102,8 +107,6 @@
             <dd>{{ labels[game()!.difficulty] }}</dd>
             <dt>Hint të përdorura</dt>
             <dd>{{ game()!.hints }}</dd>
-            <dt>Gabime</dt>
-            <dd>{{ game()!.mistakes }}</dd>
           </dl>
           @if (saveFailed()) {
             <p class="warning">Rezultati u ruajt në këtë pajisje dhe do të dërgohet sapo të hysh sërish.</p>

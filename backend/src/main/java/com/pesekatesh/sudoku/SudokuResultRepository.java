@@ -8,5 +8,6 @@ import java.util.Optional;
 public interface SudokuResultRepository extends JpaRepository<SudokuResult, Long> {
     boolean existsByClientId(String clientId);
     long countByUserAndDifficulty(User user, String difficulty);
-    Optional<SudokuResult> findFirstByUserAndDifficultyAndHintsOrderByTimeMsAsc(User user, String difficulty, int hints);
+    Optional<SudokuResult> findFirstByUserAndDifficultyAndHintsLessThanEqualOrderByTimeMsAsc(User user, String difficulty,
+                                                                                   int maxHints);
 }

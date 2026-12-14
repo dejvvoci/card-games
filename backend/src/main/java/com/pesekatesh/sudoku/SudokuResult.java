@@ -28,8 +28,9 @@ public class SudokuResult {
     @Column(nullable = false)
     private long timeMs;
 
+    /** Kolonë e vjetër: gabimet s'numërohen më. Mbetet se në bazën ekzistuese është NOT NULL. */
     @Column(nullable = false)
-    private int mistakes;
+    private int mistakes = 0;
 
     @Column(nullable = false)
     private int hints;
@@ -39,12 +40,11 @@ public class SudokuResult {
 
     protected SudokuResult() {}
 
-    public SudokuResult(User user, String clientId, String difficulty, long timeMs, int mistakes, int hints) {
+    public SudokuResult(User user, String clientId, String difficulty, long timeMs, int hints) {
         this.user = user;
         this.clientId = clientId;
         this.difficulty = difficulty;
         this.timeMs = timeMs;
-        this.mistakes = mistakes;
         this.hints = hints;
     }
 

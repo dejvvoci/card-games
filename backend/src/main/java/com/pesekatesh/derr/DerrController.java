@@ -16,6 +16,9 @@ import java.util.concurrent.TimeUnit;
 @Controller
 public class DerrController {
 
+    /** Aq sa lojtari të shohë qartë se cili BOT po tërheq dhe nga kush */
+    private static final long BOT_DRAW_DELAY_MS = 2000;
+
     private final DerrRoomManager roomManager;
     private final DerrService gameService;
     private final DerrBotService botService;
@@ -109,7 +112,7 @@ public class DerrController {
             } catch (IllegalStateException ignored) { /* rast tjetërsor, humbi race */ }
             broadcastState(state);
             triggerBotTurnIfNeeded(session); // vazhdon zinxhirin nëse edhe lojtari tjetër është BOT
-        }, 900, TimeUnit.MILLISECONDS);
+        }, BOT_DRAW_DELAY_MS, TimeUnit.MILLISECONDS);
     }
 
     // ============================================================

@@ -1,0 +1,115 @@
+.friends-page {
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.eyebrow {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent-deep);
+  font-weight: var(--weight-semibold);
+  margin: 0;
+}
+h2 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-semibold);
+  font-size: 30px;
+  color: var(--color-primary-deep);
+  margin: 0 0 6px;
+}
+h3 {
+  font-size: 13px;
+  text-align: left;
+  color: var(--color-text-muted);
+  margin: 6px 0 8px;
+}
+.add {
+  display: flex;
+  gap: 8px;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  /* 16px që iPhone të mos zmadhojë faqen kur fusha merr fokus */
+  font-size: 16px;
+}
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  font-weight: var(--weight-semibold);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ask {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+.btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.btn.primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-on-primary);
+}
+.btn.danger {
+  border-color: var(--color-accent-deep);
+  color: var(--color-accent-deep);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn.back {
+  align-self: flex-start;
+}
+.notice {
+  font-size: 13px;
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary-deep);
+  margin: 0;
+}
+.notice.error {
+  color: var(--color-accent-deep);
+}
+.empty {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  margin: 0;
+}

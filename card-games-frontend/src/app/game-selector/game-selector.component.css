@@ -34,6 +34,7 @@
 
 .tab-switcher {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
   margin-bottom: 40px;
@@ -54,6 +55,23 @@
   background: var(--color-accent);
   color: var(--color-text-on-accent);
   border-color: var(--color-accent);
+}
+
+.tab-badge {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  font-size: 11px;
+  line-height: 18px;
+}
+@media (max-width: 420px) {
+  .lobby { padding-inline: 14px; }
+  .tab-switcher { gap: 6px; }
+  .tab-switcher button { padding: 10px 14px; font-size: 13px; }
 }
 
 .eyebrow {

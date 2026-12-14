@@ -9,13 +9,12 @@ export interface SudokuResult {
   clientId: string;
   difficulty: Difficulty;
   timeMs: number;
-  mistakes: number;
   hints: number;
 }
 
 export interface SudokuLevelStats {
   solved: number;
-  /** Koha më e mirë pa asnjë hint; null nëse s'ka */
+  /** Koha më e mirë, edhe me hint-e (deri në 3); null nëse s'ka */
   bestTimeMs: number | null;
 }
 
