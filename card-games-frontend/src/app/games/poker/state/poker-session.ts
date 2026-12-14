@@ -1,5 +1,7 @@
 /** Një ndeshje Poker: zgjedhjet para lojës, tavolina dhe hapat e saj. Funksione të pastra. */
-import { chooseAction } from '../bots/simple-bot';
+import { chooseAction } from '../bots/bot';
+import { EMPTY_PROFILE, PlayerProfile, recordHand } from '../bots/profile';
+import { BOT_LEVELS, BotLevel, Effort } from '../bots/types';
 import { RandomInt, shuffledDeck } from '../engine/deck';
 import {
   MAX_PLAYERS,
@@ -17,6 +19,7 @@ export interface PokerSetup {
   startingStack: number;
   smallBlind: number;
   bigBlind: number;
+  level: BotLevel;
 }
 
 export interface PokerSession {
@@ -24,6 +27,8 @@ export interface PokerSession {
   id: string;
   setup: PokerSetup;
   table: Table;
+  /** Si kam luajtur deri tani; e përdor niveli i vështirë */
+  profile: PlayerProfile;
 }
 
 export const HUMAN_ID = 'ti';
@@ -34,6 +39,7 @@ export const DEFAULT_SETUP: PokerSetup = {
   startingStack: 1000,
   smallBlind: 5,
   bigBlind: 10,
+  level: 'medium',
 };
 
 const BOT_NAMES = ['Arta', 'Besi', 'Drita', 'Genti', 'Era'];
@@ -44,7 +50,9 @@ export function setupError({
   startingStack,
   smallBlind,
   bigBlind,
+  level,
 }: PokerSetup): string | null {
+  if (!BOT_LEVELS.includes(level)) return 'Zgjidh nivelin e bot-eve.';
   if (!Number.isInteger(bots) || bots < 1 || bots > MAX_BOTS) {
     return `Zgjidh nga 1 deri në ${MAX_BOTS} bot-e.`;
   }
@@ -59,7 +67,11 @@ export function setupError({
   return null;
 }
 
-export function newSession(setup: PokerSetup, random: RandomInt): PokerSession {
+export function newSession(
+  setup: PokerSetup,
+  random: RandomInt,
+  profile: PlayerProfile = EMPTY_PROFILE,
+): PokerSession {
   const seats: Seat[] = [
     { id: HUMAN_ID, name: 'Ti', isHuman: true },
     ...BOT_NAMES.slice(0, setup.bots).map((name, i) => ({
@@ -73,7 +85,15 @@ export function newSession(setup: PokerSetup, random: RandomInt): PokerSession {
     id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
     setup: { ...setup },
     table: nextHand(table, random),
+    profile: { ...profile },
   };
+}
+
+/** Ndeshja me tavolinën e re; kur mbaron një dorë, profili im përditësohet */
+export function withTable(session: PokerSession, table: Table): PokerSession {
+  const ended = table.street === 'HAND_END' && session.table.street !== 'HAND_END';
+  const profile = ended ? recordHand(session.profile, table.log, HUMAN_ID) : session.profile;
+  return { ...session, table, profile };
 }
 
 export const nextHand = (table: Table, random: RandomInt): Table =>
@@ -89,12 +109,22 @@ export function pendingStep(table: Table): Pending {
 }
 
 /** Kryen hapin që s'varet nga lojtari; bot-i vendos vetëm mbi atë që sheh publikisht */
-export function autoStep(table: Table, random: RandomInt): Table {
+export function autoStep(
+  { table, setup, profile }: PokerSession,
+  random: RandomInt,
+  effort?: Effort,
+): Table {
   const pending = pendingStep(table);
   if (pending === 'advance') return advance(table);
   if (pending !== 'bot') return table;
   const { id } = table.players[table.toAct!];
-  const action = chooseAction(getPublicState(table, id), getValidActions(table, id)!, random);
+  const action = chooseAction(setup.level, {
+    view: getPublicState(table, id),
+    valid: getValidActions(table, id)!,
+    random,
+    human: profile,
+    effort,
+  });
   return applyAction(table, id, action);
 }
 

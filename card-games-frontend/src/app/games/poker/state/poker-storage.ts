@@ -21,10 +21,11 @@ export function loadSession(user: string): PokerSession | null {
   }
 }
 
-function isUsable({ id, setup, table }: PokerSession): boolean {
+function isUsable({ id, setup, table, profile }: PokerSession): boolean {
   return (
     typeof id === 'string' &&
     setupError(setup) === null &&
+    Number.isInteger(profile?.hands) &&
     STREETS.includes(table.street) &&
     [table.board, table.deck, table.log].every(Array.isArray) &&
     table.players.length === setup.bots + 1 &&

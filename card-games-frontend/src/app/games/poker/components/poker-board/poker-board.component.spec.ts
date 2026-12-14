@@ -17,7 +17,10 @@ describe('PokerBoardComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: POKER_TIMING, useValue: { botMinMs: 0, botMaxMs: 0, streetMs: 0 } },
+        {
+          provide: POKER_TIMING,
+          useValue: { botMinMs: 0, botMaxMs: 0, streetMs: 0, thinkMs: Infinity },
+        },
         { provide: POKER_RANDOM, useFactory: () => seededRandomInt(5) },
       ],
     });
@@ -82,7 +85,7 @@ describe('PokerBoardComponent', () => {
 
   it('offers only valid actions and keeps the amount inside the limits', async () => {
     const { component, el, settle, fixture } = await open();
-    component.start({ bots: 1, startingStack: 1000, smallBlind: 5, bigBlind: 10 });
+    component.start({ bots: 1, startingStack: 1000, smallBlind: 5, bigBlind: 10, level: 'medium' });
     await settle();
     // bot-i mund ta mbyllë dorën e parë vetë me fold; vazhdo derisa të vijë radha ime
     while (!component.valid()) {
@@ -113,7 +116,7 @@ describe('PokerBoardComponent', () => {
 
   it('plays a hand to the end, records it once and deals the next one', async () => {
     const { component, el, settle, click } = await open();
-    component.start({ bots: 2, startingStack: 1000, smallBlind: 5, bigBlind: 10 });
+    component.start({ bots: 2, startingStack: 1000, smallBlind: 5, bigBlind: 10, level: 'medium' });
     await settle();
     while (component.view()!.street !== 'HAND_END') {
       await click(component.valid()!.check ? '[data-action="check"]' : '[data-action="call"]');
@@ -137,7 +140,13 @@ describe('PokerBoardComponent', () => {
 
   it('continues the same hand after a reload', async () => {
     const first = await open();
-    first.component.start({ bots: 3, startingStack: 500, smallBlind: 5, bigBlind: 10 });
+    first.component.start({
+      bots: 3,
+      startingStack: 500,
+      smallBlind: 5,
+      bigBlind: 10,
+      level: 'medium',
+    });
     await first.settle();
     const before = first.component.view();
     first.fixture.destroy();
@@ -150,7 +159,7 @@ describe('PokerBoardComponent', () => {
 
   it('announces the end of the game and returns to the setup screen', async () => {
     const { component, el, settle, click, fixture } = await open();
-    component.start({ bots: 1, startingStack: 100, smallBlind: 5, bigBlind: 10 });
+    component.start({ bots: 1, startingStack: 100, smallBlind: 5, bigBlind: 10, level: 'medium' });
     for (let i = 0; i < 200 && !component.over(); i++) {
       await settle();
       const valid = component.valid();

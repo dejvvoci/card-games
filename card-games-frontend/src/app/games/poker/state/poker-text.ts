@@ -1,6 +1,13 @@
 /** Tekstet shqip të Pokerit: emrat e letrave, raundet, pot-et dhe historia e dorës. */
 import { Card, SUIT_SYMBOL, rankLabel } from '../../../models/card.model';
+import { BotLevel } from '../bots/types';
 import { LogEntry, Street } from '../engine/types';
+
+export const LEVEL_NAME: Record<BotLevel, string> = {
+  easy: 'Lehtë',
+  medium: 'Mesatar',
+  hard: 'Vështirë',
+};
 
 export const STREET_NAME: Record<Street, string> = {
   PREFLOP: 'Para flop-it',

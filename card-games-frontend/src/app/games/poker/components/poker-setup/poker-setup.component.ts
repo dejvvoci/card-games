@@ -1,9 +1,17 @@
 import { Component, computed, input, linkedSignal, output } from '@angular/core';
+import { BOT_LEVELS, BotLevel } from '../../bots/types';
 import { MAX_BOTS, PokerSetup, setupError } from '../../state/poker-session';
+import { LEVEL_NAME } from '../../state/poker-text';
 
 type NumberField = 'startingStack' | 'smallBlind' | 'bigBlind';
 
-/** Zgjedhjet para lojës: sa bot-e, çipat fillestare dhe blinds */
+const LEVEL_HINT: Record<BotLevel, string> = {
+  easy: 'Luan thjesht, bën call shpesh dhe rrallë bluff-on.',
+  medium: 'Llogarit shanset dhe i krahason me pot-in.',
+  hard: 'Shikon pozicionin dhe mëson stilin tënd të lojës.',
+};
+
+/** Zgjedhjet para lojës: sa bot-e, niveli i tyre, çipat fillestare dhe blinds */
 @Component({
   selector: 'app-poker-setup',
   standalone: true,
@@ -21,7 +29,7 @@ type NumberField = 'startingStack' | 'smallBlind' | 'bigBlind';
 
       <fieldset>
         <legend>Sa bot-e?</legend>
-        <div class="bots">
+        <div class="options bots">
           @for (n of botChoices; track n) {
             <button
               type="button"
@@ -34,6 +42,25 @@ type NumberField = 'startingStack' | 'smallBlind' | 'bigBlind';
             </button>
           }
         </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Niveli i bot-eve</legend>
+        <div class="options levels">
+          @for (level of levels; track level) {
+            <button
+              type="button"
+              class="chip"
+              [attr.data-level]="level"
+              [class.on]="setup().level === level"
+              [attr.aria-pressed]="setup().level === level"
+              (click)="chooseLevel(level)"
+            >
+              {{ levelName[level] }}
+            </button>
+          }
+        </div>
+        <p class="hint">{{ levelHint[setup().level] }}</p>
       </fieldset>
 
       @for (field of fields; track field.key) {
@@ -121,7 +148,12 @@ type NumberField = 'startingStack' | 'smallBlind' | 'bigBlind';
       legend {
         padding: 0 0 6px;
       }
-      .bots {
+      .hint {
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--color-text-muted);
+      }
+      .options {
         display: flex;
         gap: 8px;
       }
@@ -192,11 +224,19 @@ export class PokerSetupComponent {
     { key: 'bigBlind', label: 'Big blind' },
   ];
 
+  readonly levels = BOT_LEVELS;
+  readonly levelName = LEVEL_NAME;
+  readonly levelHint = LEVEL_HINT;
+
   readonly setup = linkedSignal<PokerSetup>(() => ({ ...this.initial() }));
   readonly error = computed(() => setupError(this.setup()));
 
   choose(bots: number): void {
     this.setup.update((s) => ({ ...s, bots }));
+  }
+
+  chooseLevel(level: BotLevel): void {
+    this.setup.update((s) => ({ ...s, level }));
   }
 
   edit(field: NumberField, value: string): void {

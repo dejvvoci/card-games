@@ -24,9 +24,10 @@ import {
   newSession,
   nextHand,
   pendingStep,
+  withTable,
 } from '../../state/poker-session';
 import { loadSession, saveSession } from '../../state/poker-storage';
-import { logText, potName } from '../../state/poker-text';
+import { LEVEL_NAME, logText, potName } from '../../state/poker-text';
 import { PokerActionsComponent } from '../poker-actions/poker-actions.component';
 import { PokerSetupComponent } from '../poker-setup/poker-setup.component';
 import { PokerTableComponent } from '../poker-table/poker-table.component';
@@ -36,12 +37,14 @@ export interface PokerTiming {
   botMaxMs: number;
   /** Pushimi para se të hapet letra ose raundi tjetër */
   streetMs: number;
+  /** Koha më e gjatë që një bot mund të llogarisë shanset */
+  thinkMs: number;
 }
 
 /** Ritmi i lojës dhe rastësia; testet i zëvendësojnë që dora të luhet menjëherë dhe njësoj */
 export const POKER_TIMING = new InjectionToken<PokerTiming>('POKER_TIMING', {
   providedIn: 'root',
-  factory: () => ({ botMinMs: 600, botMaxMs: 1200, streetMs: 900 }),
+  factory: () => ({ botMinMs: 600, botMaxMs: 1200, streetMs: 900, thinkMs: 60 }),
 });
 export const POKER_RANDOM = new InjectionToken<RandomInt>('POKER_RANDOM', {
   providedIn: 'root',
@@ -87,6 +90,7 @@ export class PokerBoardComponent {
   });
   readonly pot = computed(() => this.view()?.players.reduce((sum, p) => sum + p.committed, 0) ?? 0);
   readonly setup = computed(() => this.session()?.setup ?? DEFAULT_SETUP);
+  readonly levelName = computed(() => LEVEL_NAME[this.setup().level]);
   readonly over = computed(() => {
     const session = this.session();
     return !!session && isGameOver(session.table);
@@ -149,13 +153,14 @@ export class PokerBoardComponent {
   constructor() {
     // bot-et dhe hapja e letrave ecin vetë, me pushim mes tyre
     effect((onCleanup) => {
-      const table = this.choosing() ? null : this.session()?.table;
-      if (!table) return;
-      const pending = pendingStep(table);
+      const session = this.choosing() ? null : this.session();
+      if (!session) return;
+      const pending = pendingStep(session.table);
       if (pending !== 'bot' && pending !== 'advance') return;
-      const { botMinMs, botMaxMs, streetMs } = this.timing;
+      const { botMinMs, botMaxMs, streetMs, thinkMs } = this.timing;
       const delay = pending === 'bot' ? botMinMs + this.random(botMaxMs - botMinMs + 1) : streetMs;
-      const timer = setTimeout(() => this.commit(autoStep(table, this.random)), delay);
+      const step = () => autoStep(session, this.random, { budgetMs: thinkMs });
+      const timer = setTimeout(() => this.commit(step()), delay);
       onCleanup(() => clearTimeout(timer));
     });
 
@@ -167,7 +172,8 @@ export class PokerBoardComponent {
   }
 
   start(setup: PokerSetup): void {
-    const session = newSession(setup, this.random);
+    // stili im ruhet edhe në ndeshjen tjetër
+    const session = newSession(setup, this.random, this.session()?.profile);
     this.session.set(session);
     saveSession(this.user, session);
     this.shownPot.set(0);
@@ -199,7 +205,7 @@ export class PokerBoardComponent {
 
   private commit(table: Table): void {
     const before = this.session()!;
-    const session = { ...before, table };
+    const session = withTable(before, table);
     this.session.set(session);
     if (table.street === 'HAND_END' && before.table.street !== 'HAND_END') this.record(session);
     saveSession(this.user, session);

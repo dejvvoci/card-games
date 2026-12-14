@@ -1,3 +1,4 @@
+import { BOT_LEVELS, BotLevel } from '../bots/types';
 import { seededRandomInt } from '../engine/deck';
 import { applyAction, getValidActions, isGameOver } from '../engine/table';
 import {
@@ -9,6 +10,7 @@ import {
   nextHand,
   pendingStep,
   setupError,
+  withTable,
 } from './poker-session';
 import { loadSession, saveSession } from './poker-storage';
 import { logText } from './poker-text';
@@ -26,6 +28,7 @@ describe('poker session', () => {
       { smallBlind: 20 },
       { smallBlind: 2.5 },
       { bigBlind: 101 },
+      { level: 'impossible' as BotLevel },
     ];
     for (const change of bad) expect(setupError({ ...DEFAULT_SETUP, ...change })).not.toBeNull();
   });
@@ -39,13 +42,15 @@ describe('poker session', () => {
     expect(table.players.every((p) => p.holeCards.length === 2)).toBe(true);
   });
 
-  it('lets the bots play whole games without ever breaking the chip count', () => {
+  it('lets the bots of every level play whole games without breaking the chip count', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const random = seededRandomInt(seed);
       const bots = 1 + (seed % 5);
-      let { table } = newSession({ ...DEFAULT_SETUP, bots, startingStack: 200 }, random);
+      const level = BOT_LEVELS[seed % 3];
+      let session = newSession({ ...DEFAULT_SETUP, bots, level, startingStack: 200 }, random);
 
-      for (let step = 0; step < 4000 && !isGameOver(table); step++) {
+      for (let step = 0; step < 4000 && !isGameOver(session.table); step++) {
+        let { table } = session;
         const pending = pendingStep(table);
         if (pending === 'human') {
           const valid = getValidActions(table, HUMAN_ID)!;
@@ -53,24 +58,48 @@ describe('poker session', () => {
         } else if (pending === 'none') {
           table = nextHand(table, random);
         } else {
-          table = autoStep(table, random);
+          // pak simulime: këtu provohet rrjedha, jo cilësia e vendimit
+          table = autoStep(session, random, { simulations: 20 });
         }
+        session = withTable(session, table);
         expect(total(table.players.map((p) => p.stack + (table.result ? 0 : p.committed)))).toBe(
           200 * (bots + 1),
         );
       }
     }
-  }, 30_000);
+  }, 60_000);
+
+  it('learns how I play from each finished hand and keeps it for the next game', () => {
+    const random = seededRandomInt(4);
+    let session = newSession({ ...DEFAULT_SETUP, bots: 1 }, random);
+    for (let hands = 0; hands < 6;) {
+      let { table } = session;
+      const pending = pendingStep(table);
+      if (pending === 'none') table = nextHand(table, random);
+      else if (pending === 'human') {
+        const valid = getValidActions(table, HUMAN_ID)!;
+        table = applyAction(table, HUMAN_ID, { type: valid.check ? 'check' : 'call' });
+      } else table = autoStep(session, random, { simulations: 20 });
+      if (table.street === 'HAND_END' && session.table.street !== 'HAND_END') hands++;
+      session = withTable(session, table);
+    }
+
+    expect(session.profile.hands).toBeGreaterThan(0);
+    expect(session.profile.calls).toBeGreaterThan(0);
+    expect(session.profile.raises).toBe(0);
+    expect(newSession(session.setup, random, session.profile).profile).toEqual(session.profile);
+  });
 
   it('counts only the chips won from pots', () => {
     const random = seededRandomInt(3);
-    let { table } = newSession({ ...DEFAULT_SETUP, bots: 1 }, random);
+    const session = newSession({ ...DEFAULT_SETUP, bots: 1 }, random);
+    let { table } = session;
     expect(chipsWon(table, HUMAN_ID)).toBe(0);
     while (table.street !== 'HAND_END') {
       table =
         pendingStep(table) === 'human'
           ? applyAction(table, HUMAN_ID, { type: 'fold' })
-          : autoStep(table, random);
+          : autoStep({ ...session, table }, random);
     }
     const winners = table.players.map((p) => chipsWon(table, p.id));
     expect(total(winners)).toBe(total(table.result!.pots.map((p) => p.amount)));
