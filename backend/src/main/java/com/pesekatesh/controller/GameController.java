@@ -12,7 +12,6 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -40,39 +39,51 @@ public class GameController {
         this.gameResultService = gameResultService;
     }
 
+    // Mesazhet e klientëve dhe detyrat e BOT-eve vijnë nga thread-e të ndryshme: çdo lexim ose ndryshim
+    // i gjendjes së një dhome bëhet brenda `synchronized (state)`.
+
     // ============================================================
     //  1) JOIN ROOM  (Multiplayer real ose Solo me bot-e)
     // ============================================================
     @MessageMapping("/join/{roomId}")
     public void joinRoom(@DestinationVariable String roomId, @Payload JoinMessage msg) {
-        GameSession session = roomManager.getOrCreateRoom(roomId, msg.isSoloVsBots(), msg.isShtatatEveryRound());
+        boolean preference = !Boolean.FALSE.equals(msg.getShtatatEveryRound());
+        GameSession session = roomManager.getOrCreateRoom(roomId, msg.isSoloVsBots(), preference);
         GameState state = session.getState();
 
-        // getOrCreateRoom vendos shtatatEveryRound vetëm herën e parë që krijohet dhoma (computeIfAbsent).
-        // Nëse dhoma ekzistonte tashmë (p.sh. kod dhome i ripërdorur) por loja s'ka filluar akoma,
-        // sinkronizoje me zgjedhjen e fundit të lojtarit që po hyn — përndryshe preferenca e tij injorohet heshtazi.
-        if (state.getPhase() == GamePhase.WAITING_FOR_PLAYERS) {
-            state.setShtatatEveryRound(msg.isShtatatEveryRound());
-        }
+        synchronized (state) {
+            boolean alreadyIn = state.getPlayers().stream().anyMatch(p -> p.getId().equals(msg.getPlayerId()));
+            if (!alreadyIn && session.isFull()) {
+                sendPrivateError(msg.getPlayerId(), "Dhoma është plot — loja ka filluar tashmë.");
+                return;
+            }
 
-        if (state.getPlayers().stream().noneMatch(p -> p.getId().equals(msg.getPlayerId())) && !session.isFull()) {
-            int seat = state.getPlayers().size();
-            Player player = new Player(msg.getPlayerId(), msg.getUsername(), false, seat);
-            player.setUserId(authTokenService.resolveUserId(msg.getAuthToken()).orElse(null));
-            state.getPlayers().add(player);
-        }
+            // getOrCreateRoom vendos shtatatEveryRound vetëm herën e parë që krijohet dhoma (computeIfAbsent).
+            // Nëse dhoma ekzistonte tashmë por loja s'ka filluar, sinkronizoje me zgjedhjen e lojtarit që po hyn.
+            // Kush vjen nga linku i ftesës s'ka zgjedhur asgjë (null) dhe s'e ndryshon.
+            if (state.getPhase() == GamePhase.WAITING_FOR_PLAYERS && msg.getShtatatEveryRound() != null) {
+                state.setShtatatEveryRound(msg.getShtatatEveryRound());
+            }
 
-        // SOLO MODE: plotëso menjëherë me 3 bot-e
-        if (msg.isSoloVsBots()) {
-            fillRemainingSeatsWithBots(state);
-        } else {
-            // MULTIPLAYER: nëse brenda 60s nga hapja e dhomës vendet s'plotësohen me lojtarë të vërtetë,
-            // plotësohen automatikisht me BOT dhe loja fillon
-            scheduleLobbyBotFillIfNeeded(session);
-        }
+            if (!alreadyIn) {
+                int seat = state.getPlayers().size();
+                Player player = new Player(msg.getPlayerId(), msg.getUsername(), false, seat);
+                player.setUserId(authTokenService.resolveUserId(msg.getAuthToken()).orElse(null));
+                state.getPlayers().add(player);
+            }
 
-        broadcastState(state);
-        startMatchIfReady(session);
+            // SOLO MODE: plotëso menjëherë me 3 bot-e
+            if (msg.isSoloVsBots()) {
+                fillRemainingSeatsWithBots(state);
+            } else {
+                // MULTIPLAYER: nëse brenda 60s nga hapja e dhomës vendet s'plotësohen me lojtarë të vërtetë,
+                // plotësohen automatikisht me BOT dhe loja fillon
+                scheduleLobbyBotFillIfNeeded(session);
+            }
+
+            broadcastState(state);
+            startMatchIfReady(session);
+        }
     }
 
     /** Plotëson vendet bosh të mbetura me BOT (deri në 4 lojtarë) */
@@ -101,33 +112,38 @@ public class GameController {
 
         long delayMs = Math.max(0, state.getLobbyDeadlineEpochMs() - System.currentTimeMillis());
         botScheduler.schedule(() -> {
-            if (state.getPhase() != GamePhase.WAITING_FOR_PLAYERS) return; // loja tashmë filloi vetë
-            fillRemainingSeatsWithBots(state);
-            broadcastState(state);
-            startMatchIfReady(session);
+            synchronized (state) {
+                if (state.getPhase() != GamePhase.WAITING_FOR_PLAYERS) return; // loja tashmë filloi vetë
+                fillRemainingSeatsWithBots(state);
+                broadcastState(state);
+                startMatchIfReady(session);
+            }
         }, delayMs, TimeUnit.MILLISECONDS);
     }
 
     // ============================================================
-    //  5) READY (gati për raundin tjetër, pas ROUND_FINISHED)
+    //  4) READY (gati për raundin tjetër, pas ROUND_FINISHED)
     // ============================================================
     @MessageMapping("/ready/{roomId}")
     public void markReady(@DestinationVariable String roomId, @Payload MoveMessage msg) {
         GameSession session = requireRoom(roomId);
         GameState state = session.getState();
-        if (state.getPhase() != GamePhase.ROUND_FINISHED) return;
 
-        state.getReadyPlayerIds().add(msg.getPlayerId());
-        broadcastState(state);
+        synchronized (state) {
+            if (state.getPhase() != GamePhase.ROUND_FINISHED) return;
 
-        boolean allHumansReady = state.getPlayers().stream()
-                .filter(p -> !p.isBot())
-                .allMatch(p -> state.getReadyPlayerIds().contains(p.getId()));
-        if (!allHumansReady) return;
+            state.getReadyPlayerIds().add(msg.getPlayerId());
+            broadcastState(state);
 
-        gameService.advanceToNextRoundOrFinish(state);
-        broadcastState(state);
-        triggerBotTurnIfNeeded(session); // raundi/tiebreak-u i ri mund të fillojë me radhë të një bot-i
+            boolean allHumansReady = state.getPlayers().stream()
+                    .filter(p -> !p.isBot())
+                    .allMatch(p -> state.getReadyPlayerIds().contains(p.getId()));
+            if (!allHumansReady) return;
+
+            gameService.advanceToNextRoundOrFinish(state);
+            broadcastState(state);
+            triggerBotTurnIfNeeded(session); // raundi/tiebreak-u i ri mund të fillojë me radhë të një bot-i
+        }
     }
 
     // ============================================================
@@ -137,67 +153,47 @@ public class GameController {
     public void playCard(@DestinationVariable String roomId, @Payload MoveMessage msg) {
         GameSession session = requireRoom(roomId);
         GameState state = session.getState();
-        Player player = findPlayer(state, msg.getPlayerId());
         Card card = new Card(Suit.valueOf(msg.getSuit()), msg.getRank());
 
-        try {
-            if (state.getPhase() == GamePhase.KATE_1_4) {
-                gameService.playCardKate1to4(state, player, card);
-                if (state.getPhase() == GamePhase.KATI_5_SHTATAT
-                        && state.getSevensBounds().isEmpty()
-                        && state.getFinishOrder().isEmpty()) {
-                    gameService.startKati5(state); // sapo mbaroi kate 1-4, hap shtatat
+        synchronized (state) {
+            Player player = findPlayer(state, msg.getPlayerId());
+            try {
+                if (state.getPhase() == GamePhase.KATI_5_SHTATAT) {
+                    gameService.playCardKati5(state, player, card);
+                } else {
+                    gameService.playCardKate1to4(state, player, card);
                 }
-            } else if (state.getPhase() == GamePhase.KATI_5_SHTATAT) {
-                gameService.playCardKati5(state, player, card);
+            } catch (IllegalStateException ex) {
+                sendPrivateError(msg.getPlayerId(), ex.getMessage());
+                return;
             }
-        } catch (IllegalStateException ex) {
-            sendPrivateError(msg.getPlayerId(), ex.getMessage());
-            return;
-        }
 
-        broadcastState(state);
-        triggerBotTurnIfNeeded(session);
+            broadcastState(state);
+            triggerBotTurnIfNeeded(session);
+        }
     }
 
     // ============================================================
-    //  3) PASS TURN  (vetëm te Kati 5 - Shtatat, kur s'ka lëvizje të vlefshme)
-    // ============================================================
-    @MessageMapping("/pass/{roomId}")
-    public void passTurn(@DestinationVariable String roomId, @Payload MoveMessage msg) {
-        GameSession session = requireRoom(roomId);
-        GameState state = session.getState();
-        Player player = findPlayer(state, msg.getPlayerId());
-
-        try {
-            gameService.confirmPass(state, player);
-        } catch (IllegalStateException ex) {
-            sendPrivateError(msg.getPlayerId(), ex.getMessage());
-            return;
-        }
-        broadcastState(state);
-        triggerBotTurnIfNeeded(session); // nëse dhënësi është bot, transferon automatikisht
-    }
-
-    // ============================================================
-    //  4) TRADE CARD  (transferimi i detyrueshëm kur dikush është i bllokuar)
+    //  3) TRADE CARD  (lojtari pasardhës i jep një letër atij që s'ka çfarë të luajë)
     // ============================================================
     @MessageMapping("/trade/{roomId}")
     public void tradeCard(@DestinationVariable String roomId, @Payload MoveMessage msg) {
         GameSession session = requireRoom(roomId);
         GameState state = session.getState();
-        Player giver = findPlayer(state, msg.getPlayerId());
-        Player blocked = findPlayer(state, msg.getTargetPlayerId());
         Card card = new Card(Suit.valueOf(msg.getSuit()), msg.getRank());
 
-        try {
-            gameService.tradeCard(state, giver, card, blocked);
-        } catch (IllegalStateException ex) {
-            sendPrivateError(msg.getPlayerId(), ex.getMessage());
-            return;
+        synchronized (state) {
+            Player giver = findPlayer(state, msg.getPlayerId());
+            Player blocked = findPlayer(state, msg.getTargetPlayerId());
+            try {
+                gameService.tradeCard(state, giver, card, blocked);
+            } catch (IllegalStateException ex) {
+                sendPrivateError(msg.getPlayerId(), ex.getMessage());
+                return;
+            }
+            broadcastState(state);
+            triggerBotTurnIfNeeded(session);
         }
-        broadcastState(state);
-        triggerBotTurnIfNeeded(session);
     }
 
     // ============================================================
@@ -207,19 +203,23 @@ public class GameController {
         GameState state = session.getState();
         if (state.getPhase() != GamePhase.KATE_1_4 && state.getPhase() != GamePhase.KATI_5_SHTATAT) return;
 
-        // Rasti i veçantë: dikush është i bllokuar te Shtatat -> vetë dhënësi (mund të jetë bot) transferon
+        // Rasti i veçantë: dikush është i bllokuar te Shtatat -> vetë dhënësi (mund të jetë bot) i jep letrën
         if (state.getPhase() == GamePhase.KATI_5_SHTATAT && state.getBlockedPlayerSeat() != -1) {
             int blockedSeat = state.getBlockedPlayerSeat();
             int giverSeat = state.getBlockedGiverSeat();
             Player giver = giverSeat != -1 ? state.getPlayerBySeat(giverSeat) : null;
             if (giver != null && giver.isBot()) {
                 botScheduler.schedule(() -> {
-                    Player blockedP = state.getPlayerBySeat(blockedSeat);
-                    Card give = botService.chooseCardToGiveWhenBlocked(state, giver);
-                    gameService.tradeCard(state, giver, give, blockedP);
-                    broadcastState(state);
-                    triggerBotTurnIfNeeded(session);
-                }, 700, TimeUnit.MILLISECONDS);
+                    synchronized (state) {
+                        Player blockedP = state.getPlayerBySeat(blockedSeat);
+                        try {
+                            Card give = botService.chooseCardToGiveWhenBlocked(state, giver, gameService);
+                            gameService.tradeCard(state, giver, give, blockedP);
+                        } catch (IllegalStateException ignored) { return; /* gjendja ndryshoi ndërkohë */ }
+                        broadcastState(state);
+                        triggerBotTurnIfNeeded(session);
+                    }
+                }, 1200, TimeUnit.MILLISECONDS);
             }
             return;
         }
@@ -228,22 +228,20 @@ public class GameController {
         if (current == null || !current.isBot()) return;
 
         botScheduler.schedule(() -> {
-            try {
-                if (state.getPhase() == GamePhase.KATE_1_4) {
-                    Card choice = botService.chooseCardKate1to4(state, current, gameService);
-                    gameService.playCardKate1to4(state, current, choice);
-                } else if (state.getPhase() == GamePhase.KATI_5_SHTATAT) {
-                    Optional<Card> choice = botService.chooseCardKati5(state, current, gameService);
-                    if (choice.isPresent()) {
-                        gameService.playCardKati5(state, current, choice.get());
-                    } else {
-                        gameService.confirmPass(state, current);
+            synchronized (state) {
+                try {
+                    if (state.getPhase() == GamePhase.KATE_1_4) {
+                        Card choice = botService.chooseCardKate1to4(state, current, gameService);
+                        gameService.playCardKate1to4(state, current, choice);
+                    } else if (state.getPhase() == GamePhase.KATI_5_SHTATAT) {
+                        botService.chooseCardKati5(state, current, gameService)
+                                .ifPresent(choice -> gameService.playCardKati5(state, current, choice));
                     }
-                }
-            } catch (IllegalStateException ignored) { /* rast tjetërsor, humbi race */ }
+                } catch (IllegalStateException ignored) { return; /* gjendja ndryshoi ndërkohë */ }
 
-            broadcastState(state);
-            triggerBotTurnIfNeeded(session); // vazhdon zinxhirin nëse edhe lojtari tjetër është bot
+                broadcastState(state);
+                triggerBotTurnIfNeeded(session); // vazhdon zinxhirin nëse edhe lojtari tjetër është bot
+            }
         }, 800, TimeUnit.MILLISECONDS);
     }
 

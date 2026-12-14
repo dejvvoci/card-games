@@ -51,6 +51,13 @@ public class GameService {
     //  KATE 1-4 : TRICK-TAKING (Derr / Çupat / Kupat / Marrjet)
     // ============================================================
 
+    /** Lojtari mund të luajë vetëm në fazën e duhur dhe kur është radha e tij */
+    private void requireTurn(GameState state, Player player, GamePhase phase) {
+        if (state.getPhase() != phase || state.getCurrentPlayerIndex() != player.getSeatIndex()) {
+            throw new IllegalStateException("Nuk është radha jote.");
+        }
+    }
+
     /** Kontrollon nëse lëvizja respekton rregullin e "ndjekjes së shenjës" */
     public boolean isValidTrickMove(GameState state, Player player, Card card) {
         if (!player.getHand().contains(card)) return false;
@@ -73,6 +80,7 @@ public class GameService {
      * (4 letra) dhe u zgjidh automatikisht (fituesi u caktua, letrat u kapën).
      */
     public boolean playCardKate1to4(GameState state, Player player, Card card) {
+        requireTurn(state, player, GamePhase.KATE_1_4);
         if (!isValidTrickMove(state, player, card)) {
             throw new IllegalStateException("Lëvizje e pavlefshme: duhet të ndiqet shenja " + state.getLedSuit());
         }
@@ -121,7 +129,7 @@ public class GameService {
         if (roundOver) {
             calculateKate1to4Scores(state);
             if (state.isShtatatEveryRound()) {
-                state.setPhase(GamePhase.KATI_5_SHTATAT); // GameController thërret startKati5() menjëherë pas kësaj
+                startKati5(state); // këtu (jo te controller-i), që të vlejë edhe kur letrën e fundit e hedh një BOT
             } else {
                 state.setPhase(GamePhase.ROUND_FINISHED); // Shtatat vetëm si raund vendimtar në fund — kapërcehet këtu
             }
@@ -195,6 +203,7 @@ public class GameService {
     }
 
     public void playCardKati5(GameState state, Player player, Card card) {
+        requireTurn(state, player, GamePhase.KATI_5_SHTATAT);
         if (!isValidSevensMove(state, card) || !player.getHand().contains(card)) {
             throw new IllegalStateException("Lëvizje e pavlefshme te Shtatat për letrën " + card);
         }
@@ -208,32 +217,23 @@ public class GameService {
             bounds[1] = card.getRank();
         }
 
-        if (player.isHandEmpty()) {
-            state.getFinishOrder().add(player.getSeatIndex());
-        }
-        advanceSevensTurn(state);
+        markFinishedIfEmpty(state, player);
+        passSevensTurn(state, player.getSeatIndex());
         checkSevensGameEnd(state);
     }
 
     /**
-     * Kalon radhën. Nëse lojtari tjetër nuk ka lëvizje të vlefshme, shënohet si i
-     * "bllokuar" dhe pritet një `tradeCard` nga lojtari paraardhës (ai që sapo luajti).
+     * Kalon radhën te lojtari i radhës me letra pas `fromSeat`. Nëse ai s'ka asnjë lëvizje, shënohet i
+     * bllokuar: merr NJË letër nga lojtari pasardhës (shih {@link #tradeCard}) dhe radha e tij mbaron.
      */
-    private void advanceSevensTurn(GameState state) {
-        int giverSeat = state.getCurrentPlayerIndex(); // lojtari që sapo luajti, para se radha të kalojë
-        int next = nextActiveSeat(state, giverSeat);
+    private void passSevensTurn(GameState state, int fromSeat) {
+        int next = nextActiveSeat(state, fromSeat);
         if (next == -1) return; // të gjithë kanë mbaruar
 
-        Player nextPlayer = state.getPlayerBySeat(next);
-        if (!hasValidSevensMove(state, nextPlayer)) {
-            // Bllokim: lojtari që sapo luajti (jo domosdoshmërisht "seat-1", nëse dikush tjetër ka mbaruar tashmë) duhet t'i japë një letër
-            state.setBlockedPlayerSeat(next);
-            state.setBlockedGiverSeat(giverSeat);
-        } else {
-            state.setBlockedPlayerSeat(-1);
-            state.setBlockedGiverSeat(-1);
-        }
         state.setCurrentPlayerIndex(next);
+        boolean blocked = !hasValidSevensMove(state, state.getPlayerBySeat(next));
+        state.setBlockedPlayerSeat(blocked ? next : -1);
+        state.setBlockedGiverSeat(blocked ? nextActiveSeat(state, next) : -1);
     }
 
     private int nextActiveSeat(GameState state, int fromSeat) {
@@ -245,30 +245,20 @@ public class GameService {
         return -1;
     }
 
-    /** Lojtari aktual konfirmon 'Pass' (backend rivërteton se s'ka lëvizje) */
-    public void confirmPass(GameState state, Player player) {
-        if (hasValidSevensMove(state, player)) {
-            throw new IllegalStateException("Ke lëvizje të vlefshme, s'mund të bësh Pass.");
+    /** Kush mbetet pa letra (duke i luajtur ose duke dhënë të fundit) zë vendin e radhës */
+    private void markFinishedIfEmpty(GameState state, Player player) {
+        if (player.isHandEmpty() && !state.getFinishOrder().contains(player.getSeatIndex())) {
+            state.getFinishOrder().add(player.getSeatIndex());
         }
-        int giverSeat = previousActiveSeat(state, player.getSeatIndex());
-        if (giverSeat == -1) {
-            // Askush tjetër s'ka letra për t'i dhënë (ky ishte lojtari i fundit aktiv) -> raundi mbaron këtu
-            if (!state.getFinishOrder().contains(player.getSeatIndex())) {
-                state.getFinishOrder().add(player.getSeatIndex());
-            }
-            checkSevensGameEnd(state);
-            return;
-        }
-        state.setBlockedPlayerSeat(player.getSeatIndex());
-        state.setBlockedGiverSeat(giverSeat);
     }
 
     /**
-     * Lojtari që sapo luajti (jo domosdoshmërisht "seat-i para" — shih {@link #getBlockedGiverSeat}) i transferon një letër lojtarit të bllokuar.
-     * @param givenCard letra e zgjedhur nga dhënësi (te AI zgjidhet strategjikisht, shih BotService)
+     * Lojtari pasardhës i jep lojtarit të bllokuar NJË letër (sipas zgjedhjes së vet; për BOT-et shih
+     * BotService). I bllokuari nuk luan në këtë radhë, edhe nëse letra i vlen: loja vazhdon te tjetri.
      */
     public void tradeCard(GameState state, Player giver, Card givenCard, Player blockedPlayer) {
-        if (state.getBlockedPlayerSeat() != blockedPlayer.getSeatIndex()) {
+        if (state.getPhase() != GamePhase.KATI_5_SHTATAT
+                || state.getBlockedPlayerSeat() != blockedPlayer.getSeatIndex()) {
             throw new IllegalStateException("Nuk ka bllokim aktiv për këtë lojtar.");
         }
         if (giver.getSeatIndex() != state.getBlockedGiverSeat()) {
@@ -278,37 +268,11 @@ public class GameService {
             throw new IllegalStateException("Dhënësi nuk e zotëron këtë letër.");
         }
         blockedPlayer.getHand().add(givenCard);
-        state.setCurrentPlayerIndex(blockedPlayer.getSeatIndex()); // provon sërish të luajë
+        blockedPlayer.getHand().sort(Comparator.comparing(Card::getSuit).thenComparing(Card::getRank));
 
-        // Letra e dhënë nuk zgjidhet gjithmonë vetë sekuencën e lojtarit të bllokuar (as bot-et, as njerëzit
-        // s'detyrohen ta zgjedhin një letër që patjetër hap një lëvizje) — rikontrollo, përndryshe loja
-        // ngrinte këtu: `blockedPlayerSeat` pastrohej pa kusht dhe askush s'e vazhdonte lojën.
-        if (hasValidSevensMove(state, blockedPlayer)) {
-            state.setBlockedPlayerSeat(-1);
-            state.setBlockedGiverSeat(-1);
-        } else {
-            int nextGiverSeat = previousActiveSeat(state, blockedPlayer.getSeatIndex());
-            if (nextGiverSeat == -1) {
-                // Askush tjetër s'ka letra për t'i dhënë -> ky lojtar mbetet i fundit, raundi mbaron këtu
-                if (!state.getFinishOrder().contains(blockedPlayer.getSeatIndex())) {
-                    state.getFinishOrder().add(blockedPlayer.getSeatIndex());
-                }
-                checkSevensGameEnd(state);
-                return;
-            }
-            state.setBlockedPlayerSeat(blockedPlayer.getSeatIndex());
-            state.setBlockedGiverSeat(nextGiverSeat);
-        }
-    }
-
-    /** Kërkon prapa (duke anashkaluar lojtarët që kanë mbaruar) seat-in aktiv më të fundit para fromSeat */
-    private int previousActiveSeat(GameState state, int fromSeat) {
-        for (int i = 1; i <= 4; i++) {
-            int candidate = (fromSeat - i + 4) % 4;
-            Player p = state.getPlayerBySeat(candidate);
-            if (!p.isHandEmpty()) return candidate;
-        }
-        return -1;
+        markFinishedIfEmpty(state, giver);
+        passSevensTurn(state, blockedPlayer.getSeatIndex());
+        checkSevensGameEnd(state);
     }
 
     private void checkSevensGameEnd(GameState state) {

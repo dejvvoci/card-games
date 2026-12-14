@@ -4,7 +4,8 @@ public class JoinMessage {
     private String playerId;
     private String username;
     private boolean soloVsBots; // true = Solo Mode (plotëso me bot menjëherë)
-    private boolean shtatatEveryRound = true; // false = Shtatat vetëm si raund vendimtar në fund
+    /** false = Shtatat vetëm si raund vendimtar në fund; null = s'ka zgjedhur (erdhi nga linku i ftesës) */
+    private Boolean shtatatEveryRound;
 
     /** Token i llogarisë (opsional) — nëse lojtari është i loguar, lidh Player-in me User-in për historikun e statistikave */
     private String authToken;
@@ -15,8 +16,8 @@ public class JoinMessage {
     public void setUsername(String username) { this.username = username; }
     public boolean isSoloVsBots() { return soloVsBots; }
     public void setSoloVsBots(boolean soloVsBots) { this.soloVsBots = soloVsBots; }
-    public boolean isShtatatEveryRound() { return shtatatEveryRound; }
-    public void setShtatatEveryRound(boolean shtatatEveryRound) { this.shtatatEveryRound = shtatatEveryRound; }
+    public Boolean getShtatatEveryRound() { return shtatatEveryRound; }
+    public void setShtatatEveryRound(Boolean shtatatEveryRound) { this.shtatatEveryRound = shtatatEveryRound; }
     public String getAuthToken() { return authToken; }
     public void setAuthToken(String authToken) { this.authToken = authToken; }
 }

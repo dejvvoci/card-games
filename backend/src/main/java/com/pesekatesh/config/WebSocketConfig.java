@@ -28,10 +28,14 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         registry.enableSimpleBroker("/topic", "/queue");
         registry.setApplicationDestinationPrefixes("/app");
         registry.setUserDestinationPrefix("/user");
+        // pa këtë, dy gjendje të dërguara njëra pas tjetrës mund të mbërrijnë mbrapsht
+        registry.setPreservePublishOrder(true);
     }
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
+        // abonimi duhet të përpunohet para mesazhit "join" që vjen pas tij
+        registry.setPreserveReceiveOrder(true);
         registry.addEndpoint("/ws-pesekatesh")
                 .setAllowedOriginPatterns(allowedOrigins.split(","))
                 .setHandshakeHandler(new PlayerIdHandshakeHandler())

@@ -83,9 +83,13 @@ public class BotService {
     }
 
     /** Zgjedh letrën "më pak të dobishme" për t'ia dhënë lojtarit të bllokuar */
-    public Card chooseCardToGiveWhenBlocked(GameState state, Player giver) {
+    public Card chooseCardToGiveWhenBlocked(GameState state, Player giver, GameService gameService) {
+        // Pas dhënies vjen radha e dhënësit, ndaj s'e jep letrën që mund ta luajë vetë
+        List<Card> spare = giver.getHand().stream()
+                .filter(c -> !gameService.isValidSevensMove(state, c))
+                .toList();
         // Preferon letrat ekstreme (2 ose Ace) sepse kanë më pak shanse zgjerimi në të ardhmen
-        return giver.getHand().stream()
+        return (spare.isEmpty() ? giver.getHand() : spare).stream()
                 .max(Comparator.comparingInt(c -> extremityScore(c)))
                 .orElseThrow();
     }

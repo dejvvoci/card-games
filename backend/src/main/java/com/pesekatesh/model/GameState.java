@@ -113,6 +113,7 @@ public class GameState {
         readyPlayerIds.clear();
         for (Player p : players) {
             capturedTricks.put(p.getSeatIndex(), new ArrayList<>());
+            p.getHand().clear(); // te Shtatat humbësit u mbeten letra në dorë
             p.setFinishPosition(0);
         }
     }

@@ -148,13 +148,13 @@
       <div class="sevens-area" *ngIf="s.phase === 'KATI_5_SHTATAT'">
         <div class="suit-sequence" *ngFor="let suit of ['MAC','ZEMER','ROMB','SPATHI']">
           <span class="suit-icon">{{ suitSymbol[suit] }}</span>
-          <span *ngIf="s.sevensBounds[suit] as b">{{ b[0] }} → {{ b[1] }}</span>
+          <span *ngIf="s.sevensBounds[suit] as b">{{ rankLabel(b[0]) }} → {{ rankLabel(b[1]) }}</span>
           <span *ngIf="!s.sevensBounds[suit]" class="empty">bosh</span>
         </div>
       </div>
 
-      <div class="blocked-banner" *ngIf="s.phase === 'KATI_5_SHTATAT' && s.blockedPlayerSeat !== -1">
-        🔒 Lojtari është i bllokuar — pritet transferim letre
+      <div class="blocked-banner" *ngIf="blockedPlayer as blocked">
+        🔒 {{ blocked.username }} s'ka letër për të hedhur — merr një nga {{ giverPlayer?.username }}
       </div>
     </div>
 
@@ -199,14 +199,10 @@
       {{ mustGiveCardToBlocked ? '👉 Jepja letrën' : '▶ Luaj letrën' }}
     </button>
 
-    <button class="pass-btn" *ngIf="s.phase === 'KATI_5_SHTATAT' && isMyTurn && !amIBlocked"
-            (click)="onPassClick()">
-      Pass
-    </button>
     </div><!-- /.action-dock -->
 
-    <div class="blocked-msg" *ngIf="amIBlocked">Je i bllokuar — pret letër nga lojtari para teje...</div>
-    <div class="trade-msg" *ngIf="mustGiveCardToBlocked">👉 Zgjidh një letër për t'ia dhënë lojtarit të bllokuar</div>
+    <div class="blocked-msg" *ngIf="amIBlocked && !selectedCard">S'ke letër për të hedhur — radha jote mbaron</div>
+    <div class="trade-msg" *ngIf="mustGiveCardToBlocked && !selectedCard">👉 Zgjidh një letër për {{ blockedPlayer?.username }}</div>
   </div>
 
   </div><!-- /.felt-surface -->
@@ -222,7 +218,7 @@
 
   <!-- Buton + modal i historikut të marrjeve (trick-et e mia në raundin aktual) -->
   <button class="history-toggle-btn" (click)="toggleHistory()">
-    🃏 Letrat e tërhequra ({{ myCapturedTricks.length }})
+    🃏 Letrat<span class="history-label-rest"> e tërhequra</span> ({{ myCapturedTricks.length }})
   </button>
   <div class="history-modal-overlay" *ngIf="showHistory" (click)="toggleHistory()">
     <div class="history-modal-card" (click)="$event.stopPropagation()">
@@ -262,5 +258,9 @@
 </div>
 
 <div class="waiting-screen" *ngIf="joined && !state">
-  <p><span class="spinner"></span>Duke u lidhur me lojën...</p>
+  <p *ngIf="!joinError"><span class="spinner"></span>Duke u lidhur me lojën...</p>
+  <div class="join-failed" *ngIf="joinError">
+    <p>{{ joinError }}</p>
+    <button class="back-btn" (click)="backToSelector()">← Kthehu te lojërat</button>
+  </div>
 </div>

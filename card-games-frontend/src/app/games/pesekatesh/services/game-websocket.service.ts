@@ -25,7 +25,7 @@ export class GameWebSocketService {
   private connectionStatus = new BehaviorSubject<boolean>(false);
   public connectionStatus$ = this.connectionStatus.asObservable();
 
-  connect(roomId: string, playerId: string, username: string, soloVsBots: boolean, shtatatEveryRound: boolean,
+  connect(roomId: string, playerId: string, username: string, soloVsBots: boolean, shtatatEveryRound: boolean | null,
           authToken: string | null = null): void {
     this.roomId = roomId;
     this.playerId = playerId;
@@ -68,6 +68,7 @@ export class GameWebSocketService {
 
   disconnect(): void {
     this.client?.deactivate();
+    this.gameStateSubject.next(null); // mos ia shfaq lojës tjetër tavolinën e vjetër
   }
 
   /** Hedh një letër (funksionon njësoj për Kate 1-4 dhe Katin 5 - Shtatat) */
@@ -75,14 +76,6 @@ export class GameWebSocketService {
     this.client.publish({
       destination: `/app/play/${this.roomId}`,
       body: JSON.stringify({ playerId: this.playerId, suit: card.suit, rank: card.rank }),
-    });
-  }
-
-  /** Konfirmon "Pass" te Shtatat kur s'ka lëvizje të vlefshme */
-  passTurn(): void {
-    this.client.publish({
-      destination: `/app/pass/${this.roomId}`,
-      body: JSON.stringify({ playerId: this.playerId }),
     });
   }
 

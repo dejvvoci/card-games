@@ -24,6 +24,8 @@ export class GameBoardComponent implements OnInit, OnDestroy {
 
   state: GameStateView | null = null;
   errorMessage: string | null = null;
+  /** Gabim para se të vijë gjendja e parë (p.sh. dhoma është plot) — mbetet në ekran, ndryshe lojtari pret pa fund */
+  joinError: string | null = null;
   readonly suitSymbol = SUIT_SYMBOL;
   readonly suitColor = SUIT_COLOR;
   readonly rankLabel = rankLabel;
@@ -82,7 +84,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
           this.voiceChat.syncPeers(s.players.filter((p) => !p.bot).map((p) => p.id));
         }
         // Letra e zgjedhur s'është më relevante pas ndryshimit të radhës/gjendjes (p.sh. u luajt tashmë nga ne, ose radha kaloi)
-        if (this.selectedCard && (!this.isMyTurn || !this.myHandCards.some((c) => c.suit === this.selectedCard!.suit && c.rank === this.selectedCard!.rank))) {
+        if (this.selectedCard && ((!this.isMyTurn && !this.mustGiveCardToBlocked) || !this.myHandCards.some((c) => c.suit === this.selectedCard!.suit && c.rank === this.selectedCard!.rank))) {
           this.selectedCard = null;
         }
         this.cdr.markForCheck();
@@ -104,8 +106,10 @@ export class GameBoardComponent implements OnInit, OnDestroy {
       this.username = saved.username;
       this.mode = (saved['mode'] as 'solo' | 'multiplayer') ?? 'multiplayer';
       this.roomId = saved.roomId;
-      this.shtatatEveryRound = (saved['shtatatEveryRound'] as boolean) ?? true;
-      this.ws.connect(saved.roomId, saved.playerId, this.username, this.mode === 'solo', this.shtatatEveryRound,
+      // null = hyri nga linku i ftesës: zgjedhjen e Shtatave e ka bërë tashmë pritësi
+      const choice = saved['shtatatEveryRound'] as boolean | null | undefined;
+      this.shtatatEveryRound = choice ?? true;
+      this.ws.connect(saved.roomId, saved.playerId, this.username, this.mode === 'solo', choice ?? null,
         this.auth.getToken());
       this.joined = true;
       return;
@@ -233,9 +237,9 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     // Solo: dhomë private e gjeneruar automatikisht (bot-et plotësohen menjëherë nga backend)
     const roomToJoin = this.mode === 'solo' ? 'solo-' + playerId : this.roomId.trim().toUpperCase();
     const username = this.username.trim();
-    saveGameSession(SESSION_KEY, { roomId: roomToJoin, playerId, username, mode: this.mode, shtatatEveryRound: this.shtatatEveryRound });
-    this.ws.connect(roomToJoin, playerId, username, this.mode === 'solo', this.shtatatEveryRound,
-      this.auth.getToken());
+    const shtatatEveryRound = this.cameFromInviteLink ? null : this.shtatatEveryRound;
+    saveGameSession(SESSION_KEY, { roomId: roomToJoin, playerId, username, mode: this.mode, shtatatEveryRound });
+    this.ws.connect(roomToJoin, playerId, username, this.mode === 'solo', shtatatEveryRound, this.auth.getToken());
     this.joined = true;
   }
 
@@ -311,15 +315,25 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     return !!this.me && this.state?.currentPlayerSeat === this.me.seatIndex;
   }
 
-  get amIBlocked(): boolean {
-    if (!this.me || this.state?.phase !== 'KATI_5_SHTATAT') return false;
-    return this.state.blockedPlayerSeat === this.me.seatIndex;
+  /** Lojtari që s'ka letër për të hedhur te Shtatat (undefined nëse s'ka) */
+  get blockedPlayer(): PlayerView | undefined {
+    if (this.state?.phase !== 'KATI_5_SHTATAT') return undefined;
+    return this.state.players.find((p) => p.seatIndex === this.state!.blockedPlayerSeat);
   }
 
-  /** true nëse jam unë ai që duhet t'i japë letër lojtarit të bllokuar — vetëm te Shtatat */
+  /** Lojtari pasardhës, që i jep një letër */
+  get giverPlayer(): PlayerView | undefined {
+    if (!this.blockedPlayer) return undefined;
+    return this.state!.players.find((p) => p.seatIndex === this.state!.blockedGiverSeat);
+  }
+
+  get amIBlocked(): boolean {
+    return !!this.me && this.blockedPlayer?.seatIndex === this.me.seatIndex;
+  }
+
+  /** true nëse jam unë ai që duhet t'i japë letër lojtarit të bllokuar */
   get mustGiveCardToBlocked(): boolean {
-    if (!this.state || !this.me || this.state.phase !== 'KATI_5_SHTATAT' || this.state.blockedPlayerSeat === -1) return false;
-    return this.me.seatIndex === this.state.blockedGiverSeat;
+    return !!this.me && this.giverPlayer?.seatIndex === this.me.seatIndex;
   }
 
   // ============================================================
@@ -384,12 +398,6 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     return card.rank === low - 1 || card.rank === high + 1;
   }
 
-  /** A kam ndonjë lëvizje të vlefshme te Shtatat? (për të treguar butonin "Pass") */
-  get hasAnyValidSevensMove(): boolean {
-    if (this.state?.phase !== 'KATI_5_SHTATAT') return false;
-    return this.myHandCards.some((c) => this.isValidKati5(c));
-  }
-
   // ============================================================
   //  VEPRIME TË PËRDORUESIT
   // ============================================================
@@ -415,12 +423,7 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     if (!card) return;
 
     if (this.mustGiveCardToBlocked) {
-      const blockedPlayer = this.state!.players.find(
-        (p) => p.seatIndex === this.state!.blockedPlayerSeat,
-      );
-      if (blockedPlayer) {
-        this.ws.tradeCard(card, blockedPlayer.id);
-      }
+      this.ws.tradeCard(card, this.blockedPlayer!.id);
       this.selectedCard = null;
       return;
     }
@@ -433,15 +436,11 @@ export class GameBoardComponent implements OnInit, OnDestroy {
     this.selectedCard = null;
   }
 
-  onPassClick(): void {
-    if (this.hasAnyValidSevensMove) {
-      this.showError('Ke ende lëvizje të vlefshme, s\'mund të bësh Pass.');
-      return;
-    }
-    this.ws.passTurn();
-  }
-
   private showError(msg: string): void {
+    if (!this.state) {
+      this.joinError = msg;
+      clearGameSession(SESSION_KEY); // mos u përpiq të rihysh vetë në këtë dhomë
+    }
     this.errorMessage = msg;
     this.cdr.markForCheck();
     setTimeout(() => {

@@ -225,19 +225,6 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.pass-btn {
-  background: var(--color-accent);
-  color: var(--color-text-on-accent);
-  border: none;
-  padding: 11px 26px;
-  border-radius: var(--radius-pill);
-  font-weight: var(--weight-semibold);
-  font-size: 14px;
-  cursor: pointer;
-  margin-top: 0;
-  box-shadow: var(--shadow-soft-accent);
-}
-
 .blocked-msg, .trade-msg {
   font-size: 13px;
   font-weight: var(--weight-medium);
@@ -493,6 +480,8 @@
   z-index: 10;
 }
 
+.join-failed { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0 20px; text-align: center; }
+
 .waiting-screen {
   display: flex; align-items: center; justify-content: center;
   height: 100vh; background: var(--color-bg); color: var(--color-text-muted);
@@ -611,6 +600,7 @@
   .leave-btn { top: 6px; left: 6px; padding: 6px 10px; font-size: 10px; }
 
   .history-toggle-btn { left: 6px; bottom: auto; top: 44px; padding: 6px 10px; font-size: 10px; }
+  .history-label-rest { display: none; } /* përndryshe mbulon emrin e lojtarit përballë */
   .history-modal-card { padding: 18px 16px; max-height: 88vh; }
   .history-modal-header h3 { font-size: 16px; }
 
