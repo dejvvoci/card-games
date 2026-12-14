@@ -24,4 +24,10 @@ export const routes: Routes = [
       .then((m) => m.DerrBoardComponent),
     canActivate: [authGuard],
   },
+  {
+    path: 'sudoku',
+    loadComponent: () => import('./games/sudoku/components/sudoku-board/sudoku-board.component')
+      .then((m) => m.SudokuBoardComponent),
+    canActivate: [authGuard],
+  },
 ];

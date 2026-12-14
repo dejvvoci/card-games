@@ -1,0 +1,98 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.grid {
+  border: 3px solid var(--color-text);
+  background: var(--color-surface);
+  width: 100%;
+  box-sizing: border-box;
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+
+.cell {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--color-border-strong);
+  border-bottom: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  background: var(--color-surface);
+  color: var(--color-quaternary);
+  font-family: var(--font-body);
+  font-size: clamp(18px, 5.5vw, 27px);
+  font-weight: var(--weight-regular);
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+/* Kufij më të trashë midis kutive 3×3 */
+.cell:nth-child(3n) {
+  border-right: 2.5px solid var(--color-text);
+}
+.cell:nth-child(9) {
+  border-right: 0;
+}
+.row:nth-child(3n) .cell {
+  border-bottom: 2.5px solid var(--color-text);
+}
+.row:nth-child(9) .cell {
+  border-bottom: 0;
+}
+
+.cell.given {
+  color: var(--color-text);
+  background: var(--color-surface-tint);
+  font-weight: var(--weight-semibold);
+}
+.cell.related {
+  background: var(--color-quaternary-faint);
+}
+.cell.same {
+  background: var(--color-quaternary-soft);
+}
+.cell.selected {
+  background: var(--color-quaternary-soft);
+  box-shadow: inset 0 0 0 3px var(--color-quaternary);
+}
+.cell:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: -3px;
+  z-index: 1;
+}
+
+/* Konflikti dallohet edhe pa ngjyrë: nënvizim i valëzuar + trekëndësh në cep */
+.cell.conflict {
+  color: #9b1c1c;
+}
+.cell.conflict .value {
+  text-decoration: underline wavy;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+.cell.conflict::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-top: 10px solid #9b1c1c;
+  border-left: 10px solid transparent;
+}
+
+.notes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  width: 100%;
+  height: 100%;
+  font-size: clamp(9px, 2.4vw, 11px);
+  color: var(--color-text-muted);
+  align-items: center;
+}

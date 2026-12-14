@@ -36,6 +36,13 @@
   --color-tertiary-soft: #F0E2BE;  /* ar i zbutur për sfonde badge/etiketa */
   --color-tertiary-deep: #6E4F0F;  /* ar i errët, për tekst mbi tertiary-soft */
 
+  --color-quaternary: #6B3F69;       /* Kumbulle - identiteti i Sudoku-s */
+  --color-quaternary-soft: #E6D0E3;
+  --color-quaternary-faint: #F6ECF4;
+  --color-quaternary-deep: #4A2A49;
+  --color-text-on-quaternary: #FBF5FA;
+  --shadow-soft-quaternary: 0 10px 30px -8px rgba(107, 63, 105, 0.22);
+
   --color-text: #211F1A;            /* "e zezë" e ngrohtë, pak më e thellë për lexueshmëri */
   --color-text-muted: #55503F;      /* muted i ngrohtë, por me kontrast të mjaftueshëm (jo më i zbehtë) */
   --color-text-on-primary: #F8F4EC;

@@ -1,0 +1,119 @@
+<div class="sudoku">
+  @if (choosing() || !game()) {
+    <div class="panel">
+      <button type="button" class="back-btn" (click)="back()">← Kthehu te lojërat</button>
+      <p class="eyebrow">Sudoku</p>
+      <h2>Zgjidh nivelin</h2>
+      @if (game() && !game()!.completed) {
+        <button type="button" class="primary" (click)="resume()">
+          Vazhdo lojën ({{ labels[game()!.difficulty] }}, {{ formatTime(elapsedMs()) }})
+        </button>
+      }
+      @for (level of difficulties; track level) {
+        <button type="button" class="level" [attr.data-level]="level" (click)="start(level)">
+          {{ labels[level] }}
+        </button>
+      }
+    </div>
+  } @else {
+    <header class="top">
+      <button type="button" class="back-btn" (click)="back()">← Lojërat</button>
+      <div class="status">
+        <span>{{ labels[game()!.difficulty] }}</span>
+        <span role="timer" aria-label="Koha">⏱ {{ formatTime(elapsedMs()) }}</span>
+        <span>Gabime: {{ game()!.mistakes }}</span>
+        <span>Hint: {{ game()!.hints }}</span>
+      </div>
+      <button type="button" class="chip" [disabled]="game()!.completed" (click)="togglePause()">
+        {{ paused() ? '▶ Vazhdo' : '⏸ Pauzë' }}
+      </button>
+    </header>
+
+    <div class="board-area">
+      @if (paused()) {
+        <div class="pause-cover">
+          <p>Loja në pauzë</p>
+          <button #dialogButton type="button" class="primary" (click)="togglePause()">Vazhdo</button>
+        </div>
+      }
+      <app-sudoku-grid
+        [class.concealed]="paused()"
+        [rows]="rows()"
+        [focusIndex]="selected() ?? 0"
+        (picked)="select($event)"
+      />
+    </div>
+
+    <div class="tools">
+      <button
+        type="button"
+        class="chip"
+        [disabled]="!game()!.undo.length || paused() || game()!.completed"
+        (click)="undo()"
+      >
+        ↶ Undo
+      </button>
+      <button
+        type="button"
+        class="chip"
+        [disabled]="!game()!.redo.length || paused() || game()!.completed"
+        (click)="redo()"
+      >
+        ↷ Redo
+      </button>
+      <button
+        type="button"
+        class="chip"
+        [class.on]="notesMode()"
+        [attr.aria-pressed]="notesMode()"
+        (click)="notesMode.set(!notesMode())"
+      >
+        ✎ Shënime
+      </button>
+      <button type="button" class="chip" [disabled]="paused() || game()!.completed" (click)="hint()">
+        💡 Hint
+      </button>
+    </div>
+
+    <app-sudoku-numpad [notesMode]="notesMode()" (digit)="enter($event)" (erase)="erase()" />
+
+    <div class="tools">
+      <button type="button" class="chip" [disabled]="paused()" (click)="restart()">⟲ Restart</button>
+      <button type="button" class="chip" (click)="openLevels()">＋ Lojë e re</button>
+    </div>
+
+    <label class="setting">
+      <input
+        type="checkbox"
+        [checked]="showConflicts()"
+        (change)="toggleConflicts($any($event.target).checked)"
+      />
+      Shëno konfliktet
+    </label>
+
+    @if (winOpen()) {
+      <div class="overlay">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="win-title">
+          <h2 id="win-title">Urime! 🎉</h2>
+          <dl>
+            <dt>Koha</dt>
+            <dd>{{ formatTime(elapsedMs()) }}</dd>
+            <dt>Niveli</dt>
+            <dd>{{ labels[game()!.difficulty] }}</dd>
+            <dt>Hint të përdorura</dt>
+            <dd>{{ game()!.hints }}</dd>
+            <dt>Gabime</dt>
+            <dd>{{ game()!.mistakes }}</dd>
+          </dl>
+          @if (saveFailed()) {
+            <p class="warning">Rezultati u ruajt në këtë pajisje dhe do të dërgohet sapo të hysh sërish.</p>
+          }
+          <button #dialogButton type="button" class="primary" (click)="openLevels()">Lojë e re</button>
+          <button type="button" class="chip" (click)="winOpen.set(false)">Shiko rrjetën</button>
+        </div>
+      </div>
+    }
+  }
+
+  <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
+</div>

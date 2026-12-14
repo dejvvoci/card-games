@@ -1,8 +1,11 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService, GameStats } from '../auth/auth.service';
+import { DIFFICULTIES, DIFFICULTY_LABEL } from '../games/sudoku/engine/difficulty';
+import { formatTime } from '../games/sudoku/format-time';
+import { SudokuResultsService, SudokuStats } from '../games/sudoku/services/sudoku-results.service';
 
-type GameTypeKey = 'PESEKATESH' | 'PESEQINDSH' | 'DERR';
+type GameTypeKey = 'PESEKATESH' | 'PESEQINDSH' | 'DERR' | 'SUDOKU';
 
 interface GameFilterOption {
   key: GameTypeKey;
@@ -24,7 +27,17 @@ interface GameFilterOption {
         </button>
       </div>
 
-      <div class="stats-grid" *ngIf="stats as s; else statsLoading">
+      <div class="stats-grid" *ngIf="selectedGame==='SUDOKU' && sudoku as levels">
+        <div class="stat-card" *ngFor="let level of difficulties">
+          <span class="stat-value">{{ levels[level].solved }}</span>
+          <span class="stat-label">{{ difficultyLabel[level] }} — të zgjidhura</span>
+          <span class="stat-label">
+            Koha më e mirë: {{ levels[level].bestTimeMs === null ? '—' : formatTime(levels[level].bestTimeMs!) }}
+          </span>
+        </div>
+      </div>
+
+      <div class="stats-grid" *ngIf="selectedGame!=='SUDOKU' && stats as s">
         <div class="stat-card">
           <span class="stat-value">{{ s.gamesPlayed }}</span>
           <span class="stat-label">Ndeshje të luajtura</span>
@@ -46,10 +59,8 @@ interface GameFilterOption {
           <span class="stat-label">Vend i 4-t</span>
         </div>
       </div>
-      <ng-template #statsLoading>
-        <p class="hint" *ngIf="!loadError">Duke ngarkuar...</p>
-        <p class="hint error" *ngIf="loadError">{{ loadError }}</p>
-      </ng-template>
+      <p class="hint" *ngIf="!loadError && !stats && !sudoku">Duke ngarkuar...</p>
+      <p class="hint error" *ngIf="loadError">{{ loadError }}</p>
     </div>
   `,
   styles: [`
@@ -76,6 +87,7 @@ interface GameFilterOption {
     .game-filter {
       display: flex;
       justify-content: center;
+      flex-wrap: wrap;
       gap: 10px;
       margin-bottom: 28px;
     }
@@ -135,13 +147,19 @@ export class StatsPageComponent implements OnInit {
     { key: 'PESEKATESH', label: 'Pesëkatësh' },
     { key: 'PESEQINDSH', label: 'Peseqindsh' },
     { key: 'DERR', label: 'Derri në Dorë' },
+    { key: 'SUDOKU', label: 'Sudoku' },
   ];
 
   selectedGame: GameTypeKey = 'PESEKATESH';
   stats: GameStats | null = null;
   loadError: string | null = null;
+  sudoku: SudokuStats | null = null;
+  readonly difficulties = DIFFICULTIES;
+  readonly difficultyLabel = DIFFICULTY_LABEL;
+  readonly formatTime = formatTime;
 
-  constructor(private auth: AuthService, private cdr: ChangeDetectorRef) {}
+  constructor(private auth: AuthService, private cdr: ChangeDetectorRef,
+              private sudokuResults: SudokuResultsService) {}
 
   ngOnInit(): void {
     this.loadStats();
@@ -154,10 +172,19 @@ export class StatsPageComponent implements OnInit {
   }
 
   private async loadStats(): Promise<void> {
+    const game = this.selectedGame;
     this.stats = null;
+    this.sudoku = null;
     this.loadError = null;
     try {
-      this.stats = await this.auth.getStats(this.selectedGame);
+      if (game === 'SUDOKU') {
+        const sudoku = await this.sudokuResults.getStats();
+        if (this.selectedGame === game) this.sudoku = sudoku;
+      } else {
+        const stats = await this.auth.getStats(game);
+        // përdoruesi mund të ketë ndërruar tab ndërkohë
+        if (this.selectedGame === game) this.stats = stats;
+      }
     } catch (err: any) {
       // Sesioni mund të ketë skaduar (p.sh. pas rindezjes së backend-it) — auth.interceptor.ts
       // e nxjerr automatikisht nga llogaria në atë rast; këtu vetëm shfaqim mesazh në vend

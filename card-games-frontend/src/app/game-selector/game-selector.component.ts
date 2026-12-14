@@ -12,7 +12,7 @@ interface GameOption {
   route: string;
   cornerLabel: string;   // p.sh. "4P" (si vlerë e një letre, por për numrin e lojtarëve)
   centerIcon: string;    // simboli i madh qendror i "letrës"
-  accent: 'primary' | 'accent' | 'tertiary';
+  accent: 'primary' | 'accent' | 'tertiary' | 'quaternary';
   tilt: number;          // rrotullim i lehtë si letra e shpërndara në tavolinë
 }
 
@@ -60,6 +60,16 @@ export class GameSelectorComponent {
       centerIcon: '♣',
       accent: 'tertiary',
       tilt: -2,
+    },
+    {
+      id: 'sudoku',
+      name: 'Sudoku',
+      description: 'Mbush rrjetën 9×9 — tre nivele vështirësie.',
+      route: '/sudoku',
+      cornerLabel: '1P',
+      centerIcon: '9',
+      accent: 'quaternary',
+      tilt: 3,
     },
   ];
 

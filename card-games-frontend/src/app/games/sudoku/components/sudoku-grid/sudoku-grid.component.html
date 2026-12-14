@@ -1,0 +1,35 @@
+<div class="grid" role="grid" aria-label="Rrjeta Sudoku">
+  @for (row of rows(); track $index) {
+    <div class="row" role="row">
+      @for (cell of row; track cell.index) {
+        <button
+          type="button"
+          role="gridcell"
+          class="cell"
+          [attr.data-index]="cell.index"
+          [attr.aria-label]="cell.label"
+          [attr.aria-selected]="cell.selected"
+          [attr.aria-readonly]="cell.given"
+          [attr.aria-invalid]="cell.conflict"
+          [tabindex]="cell.index === focusIndex() ? 0 : -1"
+          [class.given]="cell.given"
+          [class.related]="cell.related"
+          [class.same]="cell.sameNumber"
+          [class.selected]="cell.selected"
+          [class.conflict]="cell.conflict"
+          (click)="picked.emit(cell.index)"
+        >
+          @if (cell.value) {
+            <span class="value">{{ cell.value }}</span>
+          } @else if (cell.notes.length) {
+            <span class="notes" aria-hidden="true">
+              @for (n of digits; track n) {
+                <span>{{ cell.notes.includes(n) ? n : '' }}</span>
+              }
+            </span>
+          }
+        </button>
+      }
+    </div>
+  }
+</div>

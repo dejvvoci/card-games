@@ -29,6 +29,7 @@
         [class.accent-primary]="g.accent==='primary'"
         [class.accent-accent]="g.accent==='accent'"
         [class.accent-tertiary]="g.accent==='tertiary'"
+        [class.accent-quaternary]="g.accent==='quaternary'"
         [style.transform]="'rotate(' + g.tilt + 'deg)'"
         *ngFor="let g of games"
         (click)="play(g)">
