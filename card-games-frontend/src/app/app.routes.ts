@@ -11,18 +11,21 @@ export const routes: Routes = [
     loadComponent: () => import('./games/pesekatesh/components/game-board/game-board.component')
       .then((m) => m.GameBoardComponent),
     canActivate: [authGuard],
+    data: { guestInvite: true },
   },
   {
     path: 'peseqindsh',
     loadComponent: () => import('./games/peseqindsh/components/peseqindsh-board/peseqindsh-board.component')
       .then((m) => m.PeseqindshBoardComponent),
     canActivate: [authGuard],
+    data: { guestInvite: true },
   },
   {
     path: 'derr',
     loadComponent: () => import('./games/derr/components/derr-board/derr-board.component')
       .then((m) => m.DerrBoardComponent),
     canActivate: [authGuard],
+    data: { guestInvite: true },
   },
   {
     path: 'sudoku',
