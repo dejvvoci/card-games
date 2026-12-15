@@ -42,10 +42,11 @@ import { Suit, SUIT_SYMBOL, rankLabel } from '../../models/card.model';
 
         <text x="35" y="58" font-size="28" text-anchor="middle" [attr.fill]="color">{{ symbol }}</text>
 
-        <text x="63" y="90" font-size="15" font-weight="500" text-anchor="end"
-              [attr.fill]="color" transform="rotate(180 63 90)">{{ label }}</text>
-        <text x="63" y="76" font-size="13" text-anchor="end"
-              [attr.fill]="color" transform="rotate(180 63 76)">{{ symbol }}</text>
+        <!-- i njëjti indeks si lart majtas, i rrotulluar rreth qendrës së letrës -->
+        <g transform="rotate(180 35 49)">
+          <text x="7" y="19" font-size="15" font-weight="500" [attr.fill]="color">{{ label }}</text>
+          <text x="7" y="33" font-size="13" [attr.fill]="color">{{ symbol }}</text>
+        </g>
       </ng-container>
     </svg>
   `,
