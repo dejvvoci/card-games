@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { LEVEL_LABEL, RANKED_LEVELS } from '../games/minesweeper/engine/levels';
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../games/sudoku/engine/difficulty';
 import { formatTime } from '../games/sudoku/format-time';
 import { Comparison, PlayerStats } from './friends.service';
@@ -63,6 +64,17 @@ function pokerRows(me: PlayerStats, friend: PlayerStats): Row[] {
     // shuma varet nga çipat fillestare që zgjedh secili, ndaj s'shënohet se kush është "më mirë"
     row('Pot-i më i madh', a.biggestPot, b.biggestPot, 'none'),
   ];
+}
+
+/** Mungon (rreshtat nuk shfaqen) derisa backend-i i ri të jetë vendosur */
+function minesweeperRows(me: PlayerStats, friend: PlayerStats): Row[] {
+  const a = me.minesweeper;
+  const b = friend.minesweeper;
+  if (!a || !b) return [];
+  return RANKED_LEVELS.flatMap((level) => [
+    row(`${LEVEL_LABEL[level]}: të fituara`, a[level].solved, b[level].solved, 'higher'),
+    row(`${LEVEL_LABEL[level]}: koha më e mirë`, a[level].bestTimeMs, b[level].bestTimeMs, 'lower', formatTime),
+  ]);
 }
 
 @Component({
@@ -141,10 +153,12 @@ export class FriendComparisonComponent {
       ),
     ]);
     const poker = pokerRows(me, friend);
+    const minesweeper = minesweeperRows(me, friend);
     return [
       ...cards,
       { title: 'Sudoku', rows: sudoku },
       ...(poker.length ? [{ title: 'Poker', rows: poker }] : []),
+      ...(minesweeper.length ? [{ title: 'Minesweeper', rows: minesweeper }] : []),
     ];
   });
 }

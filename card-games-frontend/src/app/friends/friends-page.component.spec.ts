@@ -4,7 +4,12 @@ import { TestBed } from '@angular/core/testing';
 import { Comparison, FriendsOverview, PlayerStats } from './friends.service';
 import { FriendsPageComponent } from './friends-page.component';
 
-const stats = (wins: number, bestEasy: number | null, handsWon?: number): PlayerStats => {
+const stats = (
+  wins: number,
+  bestEasy: number | null,
+  handsWon?: number,
+  bestMines?: number | null,
+): PlayerStats => {
   const games = { gamesPlayed: 4, wins, second: 0, third: 0, fourth: 0 };
   const level = { solved: 0, bestTimeMs: null };
   return {
@@ -12,6 +17,14 @@ const stats = (wins: number, bestEasy: number | null, handsWon?: number): Player
     sudoku: { easy: { solved: 1, bestTimeMs: bestEasy }, medium: level, hard: level },
     // mungon kur backend-i është ende i vjetri
     poker: handsWon === undefined ? undefined : { handsPlayed: 10, handsWon, biggestPot: 300 },
+    minesweeper:
+      bestMines === undefined
+        ? undefined
+        : {
+            beginner: { solved: 5, bestTimeMs: bestMines },
+            intermediate: level,
+            expert: level,
+          },
   };
 };
 
@@ -54,8 +67,8 @@ describe('FriendsPageComponent', () => {
     button('Krahaso').click();
     const comparison: Comparison = {
       username: 'beni',
-      me: stats(1, 90_000, 6),
-      friend: stats(3, 120_000, 2),
+      me: stats(1, 90_000, 6, 41_000),
+      friend: stats(3, 120_000, 2, 52_000),
     };
     http.expectOne((r) => r.url.endsWith('/friends/1/compare')).flush(comparison);
     await settle();
@@ -69,6 +82,16 @@ describe('FriendsPageComponent', () => {
     // koha më e shkurtër fiton
     expect(cells('Lehtë: koha më e mirë').map((c) => c.classList.contains('best'))).toEqual([true, false]);
     expect(cells('Duar të fituara').map((c) => c.classList.contains('best'))).toEqual([true, false]);
+    // edhe te Minesweeper koha më e shkurtër fiton; pa kohë ("—") nuk fiton kurrë
+    expect(cells('Fillestar: koha më e mirë').map((c) => c.textContent!.trim())).toEqual([
+      '0:41★',
+      '0:52',
+    ]);
+    expect(cells('Fillestar: koha më e mirë').map((c) => c.classList.contains('best'))).toEqual([
+      true,
+      false,
+    ]);
+    expect(cells('Ekspert: koha më e mirë').map((c) => c.textContent!.trim())).toEqual(['—', '—']);
   });
 
   it('still compares the other games when the server has no poker stats yet', async () => {
@@ -84,6 +107,7 @@ describe('FriendsPageComponent', () => {
     const titles = [...el.querySelectorAll('caption')].map((c) => c.textContent);
     expect(titles).toContain('Sudoku');
     expect(titles).not.toContain('Poker');
+    expect(titles).not.toContain('Minesweeper');
   });
 
   it('shows the server message when a request fails', async () => {

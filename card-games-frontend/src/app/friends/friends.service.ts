@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService, GameStats } from '../auth/auth.service';
+import { MinesweeperStats } from '../games/minesweeper/services/minesweeper-results.service';
 import { PokerStats } from '../games/poker/services/poker-results.service';
 import { SudokuStats } from '../games/sudoku/services/sudoku-results.service';
 
@@ -23,6 +24,7 @@ export interface PlayerStats {
   sudoku: SudokuStats;
   /** Mungon derisa backend-i i ri të jetë vendosur */
   poker?: PokerStats;
+  minesweeper?: MinesweeperStats;
 }
 
 export interface Comparison {

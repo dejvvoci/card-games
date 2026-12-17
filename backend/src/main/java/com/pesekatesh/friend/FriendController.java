@@ -1,5 +1,6 @@
 package com.pesekatesh.friend;
 
+import com.pesekatesh.minesweeper.MinesweeperStatsService;
 import com.pesekatesh.poker.PokerStatsService;
 import com.pesekatesh.stats.GameResultService;
 import com.pesekatesh.stats.GameType;
@@ -32,7 +33,8 @@ public class FriendController {
 
     public record PlayerStats(Map<GameType, StatsResponse> games,
                               Map<String, SudokuStatsService.LevelStats> sudoku,
-                              PokerStatsService.Stats poker) {}
+                              PokerStatsService.Stats poker,
+                              Map<String, MinesweeperStatsService.LevelStats> minesweeper) {}
 
     public record Comparison(String username, PlayerStats me, PlayerStats friend) {}
 
@@ -42,16 +44,19 @@ public class FriendController {
     private final GameResultService gameResults;
     private final SudokuStatsService sudokuStats;
     private final PokerStatsService pokerStats;
+    private final MinesweeperStatsService minesweeperStats;
 
     public FriendController(AuthTokenService tokenService, UserRepository userRepository,
                             FriendshipRepository friendships, GameResultService gameResults,
-                            SudokuStatsService sudokuStats, PokerStatsService pokerStats) {
+                            SudokuStatsService sudokuStats, PokerStatsService pokerStats,
+                            MinesweeperStatsService minesweeperStats) {
         this.tokenService = tokenService;
         this.userRepository = userRepository;
         this.friendships = friendships;
         this.gameResults = gameResults;
         this.sudokuStats = sudokuStats;
         this.pokerStats = pokerStats;
+        this.minesweeperStats = minesweeperStats;
     }
 
     @GetMapping
@@ -145,7 +150,8 @@ public class FriendController {
     private PlayerStats statsOf(User user) {
         Map<GameType, StatsResponse> games = new EnumMap<>(GameType.class);
         for (GameType type : GameType.values()) games.put(type, gameResults.getStats(user, type));
-        return new PlayerStats(games, sudokuStats.statsFor(user), pokerStats.statsFor(user));
+        return new PlayerStats(games, sudokuStats.statsFor(user), pokerStats.statsFor(user),
+                minesweeperStats.statsFor(user));
     }
 
     private ResponseEntity<?> withUser(String authHeader, Function<User, ResponseEntity<?>> action) {

@@ -48,6 +48,13 @@
   --color-text-on-quinary: #FDF3F4;
   --shadow-soft-quinary: 0 10px 30px -8px rgba(122, 36, 54, 0.22);
 
+  --color-senary: #1F5A6B;           /* Blu petroli - identiteti i Minesweeper */
+  --color-senary-soft: #CFE3E9;
+  --color-senary-faint: #E6F1F4;
+  --color-senary-deep: #143D49;
+  --color-text-on-senary: #F2F9FB;
+  --shadow-soft-senary: 0 10px 30px -8px rgba(31, 90, 107, 0.22);
+
   --color-text: #211F1A;            /* "e zezë" e ngrohtë, pak më e thellë për lexueshmëri */
   --color-text-muted: #55503F;      /* muted i ngrohtë, por me kontrast të mjaftueshëm (jo më i zbehtë) */
   --color-text-on-primary: #F8F4EC;

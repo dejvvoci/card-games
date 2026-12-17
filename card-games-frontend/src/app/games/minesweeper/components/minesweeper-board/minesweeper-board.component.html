@@ -1,0 +1,199 @@
+<div class="minesweeper">
+  @if (choosing() || !game()) {
+    <div class="panel">
+      <button type="button" class="back-btn" (click)="back()">← Kthehu te lojërat</button>
+      <p class="eyebrow">Minesweeper</p>
+      <h2>Zgjidh nivelin</h2>
+
+      @if (canContinue()) {
+        <button type="button" class="primary" data-action="resume" (click)="resume()">
+          Vazhdo lojën ({{ labels[game()!.level] }}, {{ formatTime(elapsedMs()) }})
+        </button>
+      }
+
+      @for (level of rankedLevels; track level) {
+        <button type="button" class="level" [attr.data-level]="level" (click)="start(level)">
+          <span>{{ labels[level] }}</span>
+          <small>
+            {{ sizes[level].cols }}×{{ sizes[level].rows }} · {{ sizes[level].mines }} mina
+            @if (bestTime(level); as best) {
+              · rekordi {{ best }}
+            }
+          </small>
+        </button>
+      }
+
+      <button
+        type="button"
+        class="level"
+        data-level="custom"
+        [attr.aria-expanded]="customForm()"
+        (click)="customForm.set(!customForm())"
+      >
+        <span>{{ labels['custom'] }}</span>
+        <small>Zgjidh vetë përmasat dhe minat</small>
+      </button>
+
+      @if (customForm()) {
+        <form class="custom" (submit)="$event.preventDefault(); startCustom()">
+          <label>
+            Rreshta
+            <input
+              type="number"
+              inputmode="numeric"
+              name="rows"
+              [min]="limits.min"
+              [max]="limits.max"
+              [value]="custom().rows"
+              (input)="setCustom('rows', $any($event.target).value)"
+            />
+          </label>
+          <label>
+            Kolona
+            <input
+              type="number"
+              inputmode="numeric"
+              name="cols"
+              [min]="limits.min"
+              [max]="limits.max"
+              [value]="custom().cols"
+              (input)="setCustom('cols', $any($event.target).value)"
+            />
+          </label>
+          <label>
+            Mina
+            <input
+              type="number"
+              inputmode="numeric"
+              name="mines"
+              min="1"
+              [value]="custom().mines"
+              (input)="setCustom('mines', $any($event.target).value)"
+            />
+          </label>
+          @if (customProblem(); as problem) {
+            <p class="warning" role="alert">{{ problem }}</p>
+          }
+          <button type="submit" class="primary" [disabled]="!!customProblem()">Fillo lojën</button>
+        </form>
+      }
+    </div>
+  } @else {
+    <header class="top">
+      <button type="button" class="back-btn" (click)="back()">← Lojërat</button>
+      <span class="level-name">
+        {{ labels[game()!.level] }} · {{ game()!.board.cols }}×{{ game()!.board.rows }}
+      </span>
+      <button type="button" class="chip" (click)="openLevels()">＋ Nivel tjetër</button>
+    </header>
+
+    <div class="bar">
+      <span class="counter" data-role="mines">
+        <span class="sr-only">Mina të mbetura: </span><span aria-hidden="true">🚩</span>
+        {{ minesLeft() }}
+      </span>
+      <button
+        type="button"
+        class="face"
+        data-action="restart"
+        aria-label="Rinis lojën (F2)"
+        title="Rinis lojën (F2)"
+        (click)="restart()"
+      >
+        {{ face() }}
+      </button>
+      <span class="counter" role="timer" aria-label="Koha">⏱ {{ formatTime(elapsedMs()) }}</span>
+    </div>
+
+    @if (status() === 'lost') {
+      <div class="banner">
+        <span>Shkele një minë. Minat e mbetura dhe flamujt e gabuar janë shënuar.</span>
+        <button type="button" class="primary" (click)="restart()">Provo sërish</button>
+      </div>
+    }
+
+    <div class="board-area">
+      <app-minesweeper-grid
+        [rows]="rows()"
+        [zoom]="zoom()"
+        (pressed)="press($event)"
+        (flagged)="flag($event)"
+      />
+    </div>
+
+    <div class="tools">
+      <button
+        type="button"
+        class="chip"
+        data-action="flag-mode"
+        [class.on]="flagMode()"
+        [attr.aria-pressed]="flagMode()"
+        (click)="toggleFlagMode()"
+      >
+        🚩 Mënyra flamur
+      </button>
+      <button
+        type="button"
+        class="chip"
+        data-action="zoom-out"
+        aria-label="Zvogëlo qelizat"
+        [disabled]="!canZoomOut()"
+        (click)="zoomBy(-1)"
+      >
+        −
+      </button>
+      <span class="zoom">{{ zoomPercent() }}%</span>
+      <button
+        type="button"
+        class="chip"
+        data-action="zoom-in"
+        aria-label="Zmadho qelizat"
+        [disabled]="!canZoomIn()"
+        (click)="zoomBy(1)"
+      >
+        ＋
+      </button>
+    </div>
+
+    <label class="setting">
+      <input
+        type="checkbox"
+        [checked]="questionMarks()"
+        (change)="toggleQuestionMarks($any($event.target).checked)"
+      />
+      Lejo shenjën “?”
+    </label>
+
+    <p class="help">
+      Klik i majtë ose tap: hap · Klik i djathtë ose prekje e gjatë: flamur · Klik mbi një numër me
+      aq flamuj sa ai: hap fqinjët · F2: rinis
+    </p>
+
+    @if (winOpen()) {
+      <div class="overlay">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="win-title">
+          <h2 id="win-title">Urime! 🎉</h2>
+          <dl>
+            <dt>Koha</dt>
+            <dd>{{ formatTime(elapsedMs()) }}</dd>
+            <dt>Niveli</dt>
+            <dd>{{ labels[game()!.level] }}</dd>
+          </dl>
+          @if (newRecord()) {
+            <p class="record">Rekord i ri personal!</p>
+          }
+          @if (saveFailed()) {
+            <p class="warning">
+              Rezultati u ruajt në këtë pajisje dhe do të dërgohet sapo të hysh sërish.
+            </p>
+          }
+          <button #dialogButton type="button" class="primary" (click)="restart()">Lojë e re</button>
+          <button type="button" class="chip" (click)="openLevels()">Nivel tjetër</button>
+          <button type="button" class="chip" (click)="winOpen.set(false)">Shiko tabelën</button>
+        </div>
+      </div>
+    }
+  }
+
+  <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
+</div>

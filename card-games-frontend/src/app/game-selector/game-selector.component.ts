@@ -14,7 +14,7 @@ interface GameOption {
   route: string;
   cornerLabel: string;   // p.sh. "4P" (si vlerë e një letre, por për numrin e lojtarëve)
   centerIcon: string;    // simboli i madh qendror i "letrës"
-  accent: 'primary' | 'accent' | 'tertiary' | 'quaternary' | 'quinary';
+  accent: 'primary' | 'accent' | 'tertiary' | 'quaternary' | 'quinary' | 'senary';
   tilt: number;          // rrotullim i lehtë si letra e shpërndara në tavolinë
 }
 
@@ -82,6 +82,16 @@ export class GameSelectorComponent {
       centerIcon: '♥',
       accent: 'quinary',
       tilt: -3,
+    },
+    {
+      id: 'minesweeper',
+      name: 'Minesweeper',
+      description: 'Hap qelizat pa prekur minat — katër nivele, me kohë më të mira.',
+      route: '/minesweeper',
+      cornerLabel: '1P',
+      centerIcon: '✹',
+      accent: 'senary',
+      tilt: 2,
     },
   ];
 

@@ -1,0 +1,70 @@
+<div
+  class="grid"
+  role="grid"
+  aria-label="Tabela e Minesweeper"
+  [style]="cssVars()"
+  (click)="onClick($event)"
+  (contextmenu)="onContextMenu($event)"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="cancelPress()"
+  (pointercancel)="cancelPress()"
+  (keydown)="onKeydown($event)"
+>
+  @for (row of rows(); track $index; let r = $index) {
+    <div class="row" role="row">
+      @for (cell of row; track cell.index; let c = $index) {
+        <button
+          type="button"
+          role="gridcell"
+          class="cell"
+          [attr.data-index]="cell.index"
+          [attr.data-r]="r"
+          [attr.data-c]="c"
+          [attr.data-kind]="cell.kind"
+          [attr.data-n]="cell.kind === 'number' ? cell.number : null"
+          [attr.aria-label]="cell.label"
+          [tabindex]="cell.index === tabbable() ? 0 : -1"
+        >
+          @switch (cell.kind) {
+            @case ('number') {
+              {{ cell.number }}
+            }
+            @case ('question') {
+              ?
+            }
+            @case ('flag') {
+              <svg class="icon flag" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4.5 2v12.5" />
+                <path class="fill" d="M4.5 2.4 12.6 5.6 4.5 8.8z" />
+                <path d="M2.5 14.5h7.5" />
+              </svg>
+            }
+            @case ('wrong') {
+              <svg class="icon flag" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4.5 2v12.5" />
+                <path class="fill" d="M4.5 2.4 12.6 5.6 4.5 8.8z" />
+                <path d="M2.5 14.5h7.5" />
+                <path class="cross" d="M3 3l10 10M13 3 3 13" />
+              </svg>
+            }
+            @case ('mine') {
+              <svg class="icon mine" viewBox="0 0 16 16" aria-hidden="true">
+                <circle class="fill" cx="8" cy="8" r="4.2" />
+                <path d="M8 1.5v13M1.5 8h13M3.4 3.4l9.2 9.2M12.6 3.4l-9.2 9.2" />
+                <circle class="shine" cx="6.7" cy="6.7" r="1.1" />
+              </svg>
+            }
+            @case ('exploded') {
+              <svg class="icon mine" viewBox="0 0 16 16" aria-hidden="true">
+                <circle class="fill" cx="8" cy="8" r="4.2" />
+                <path d="M8 1.5v13M1.5 8h13M3.4 3.4l9.2 9.2M12.6 3.4l-9.2 9.2" />
+                <circle class="shine" cx="6.7" cy="6.7" r="1.1" />
+              </svg>
+            }
+          }
+        </button>
+      }
+    </div>
+  }
+</div>

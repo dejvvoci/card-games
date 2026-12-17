@@ -130,6 +130,7 @@ h1 {
 .accent-tertiary:hover { border-color: var(--color-tertiary); box-shadow: 0 18px 40px -10px rgba(166, 121, 30, 0.36); }
 .accent-quaternary:hover { border-color: var(--color-quaternary); box-shadow: 0 18px 40px -10px rgba(107, 63, 105, 0.36); }
 .accent-quinary:hover { border-color: var(--color-quinary); box-shadow: 0 18px 40px -10px rgba(122, 36, 54, 0.36); }
+.accent-senary:hover { border-color: var(--color-senary); box-shadow: 0 18px 40px -10px rgba(31, 90, 107, 0.36); }
 
 .corner {
   display: flex;
@@ -150,6 +151,7 @@ h1 {
 .accent-tertiary .corner-label, .accent-tertiary .corner-icon { color: var(--color-tertiary-deep); }
 .accent-quaternary .corner-label, .accent-quaternary .corner-icon { color: var(--color-quaternary-deep); }
 .accent-quinary .corner-label, .accent-quinary .corner-icon { color: var(--color-quinary-deep); }
+.accent-senary .corner-label, .accent-senary .corner-icon { color: var(--color-senary-deep); }
 
 .card-center {
   display: flex;
@@ -168,6 +170,7 @@ h1 {
 .accent-tertiary .center-icon { color: var(--color-tertiary); }
 .accent-quaternary .center-icon { color: var(--color-quaternary); }
 .accent-quinary .center-icon { color: var(--color-quinary); }
+.accent-senary .center-icon { color: var(--color-senary); }
 
 h2 {
   font-family: var(--font-display);
@@ -180,6 +183,7 @@ h2 {
 .accent-tertiary h2 { color: var(--color-tertiary-deep); }
 .accent-quaternary h2 { color: var(--color-quaternary-deep); }
 .accent-quinary h2 { color: var(--color-quinary-deep); }
+.accent-senary h2 { color: var(--color-senary-deep); }
 
 .game-card p {
   font-weight: var(--weight-regular);
@@ -206,3 +210,4 @@ h2 {
 .accent-tertiary .cta-btn { background: var(--color-tertiary); color: var(--color-text-on-tertiary); }
 .accent-quaternary .cta-btn { background: var(--color-quaternary); color: var(--color-text-on-quaternary); }
 .accent-quinary .cta-btn { background: var(--color-quinary); color: var(--color-text-on-quinary); }
+.accent-senary .cta-btn { background: var(--color-senary); color: var(--color-text-on-senary); }

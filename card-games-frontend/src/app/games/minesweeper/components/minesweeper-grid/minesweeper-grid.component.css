@@ -1,0 +1,156 @@
+:host {
+  display: block;
+  width: max-content;
+  margin-inline: auto;
+}
+
+.grid {
+  /*
+   * Qeliza përshtatet me gjerësinë dhe lartësinë e ekranit, por jo nën 32px (prekja) dhe jo mbi 48px;
+   * --zoom e zmadhon. 150px lartësi janë për kokën e lojës mbi tabelë.
+   */
+  --cell: calc(
+    clamp(
+        32px,
+        min(calc((100vw - 32px) / var(--cols, 9)), calc((100vh - 150px) / var(--rows, 9))),
+        48px
+      ) *
+      var(--zoom, 1)
+  );
+  display: flex;
+  flex-direction: column;
+  border: 3px solid var(--color-senary-deep);
+  border-radius: 6px;
+  background: var(--color-senary-deep);
+  /* asnjë zgjedhje teksti, asnjë menu e gjatë e iOS-it mbi qelizat */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.row {
+  display: flex;
+}
+
+.cell {
+  flex: none;
+  position: relative;
+  width: var(--cell);
+  height: var(--cell);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-body);
+  font-size: calc(var(--cell) * 0.56);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--color-text);
+  cursor: pointer;
+  /* scroll me gisht lejohet; zoom-i me dopio-prekje jo */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* e mbyllur: ngrihur, si buton */
+.cell[data-kind='closed'],
+.cell[data-kind='flag'],
+.cell[data-kind='question'] {
+  background: var(--color-senary-soft);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.85),
+    inset -2px -2px 0 rgba(20, 61, 73, 0.38);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cell[data-kind='closed']:hover,
+  .cell[data-kind='question']:hover {
+    background: var(--color-senary-faint);
+  }
+}
+
+/* e hapur: e sheshtë */
+.cell[data-kind='empty'],
+.cell[data-kind='number'],
+.cell[data-kind='mine'],
+.cell[data-kind='wrong'],
+.cell[data-kind='exploded'] {
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 0.5px rgba(20, 61, 73, 0.35);
+  cursor: default;
+}
+.cell[data-kind='number'] {
+  cursor: pointer;
+}
+.cell[data-kind='mine'] {
+  background: var(--color-surface-tint);
+}
+/* mina e shkelur dallohet edhe pa ngjyrë: sfond i errët + kornizë e trashë */
+.cell[data-kind='exploded'] {
+  background: #f3b6ac;
+  box-shadow: inset 0 0 0 3px #9b1c1c;
+}
+
+.cell[data-n='1'] {
+  color: var(--n1);
+}
+.cell[data-n='2'] {
+  color: var(--n2);
+}
+.cell[data-n='3'] {
+  color: var(--n3);
+}
+.cell[data-n='4'] {
+  color: var(--n4);
+}
+.cell[data-n='5'] {
+  color: var(--n5);
+}
+.cell[data-n='6'] {
+  color: var(--n6);
+}
+.cell[data-n='7'] {
+  color: var(--n7);
+}
+.cell[data-n='8'] {
+  color: var(--n8);
+}
+
+.cell[data-kind='question'] {
+  color: var(--color-senary-deep);
+}
+
+.cell:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: -3px;
+  z-index: 1;
+}
+
+.icon {
+  width: 62%;
+  height: 62%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.icon .fill {
+  fill: currentColor;
+}
+.icon.flag {
+  color: #9b1c1c;
+}
+.icon.mine {
+  color: var(--color-text);
+}
+.icon .shine {
+  fill: #fffdf8;
+  stroke: none;
+}
+.icon .cross {
+  stroke: var(--color-text);
+  stroke-width: 1.9;
+}

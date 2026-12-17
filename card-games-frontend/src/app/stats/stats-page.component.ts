@@ -1,12 +1,17 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService, GameStats } from '../auth/auth.service';
+import { LEVEL_LABEL, RANKED_LEVELS } from '../games/minesweeper/engine/levels';
+import {
+  MinesweeperResultsService,
+  MinesweeperStats,
+} from '../games/minesweeper/services/minesweeper-results.service';
 import { PokerResultsService, PokerStats } from '../games/poker/services/poker-results.service';
 import { DIFFICULTIES, DIFFICULTY_LABEL } from '../games/sudoku/engine/difficulty';
 import { formatTime } from '../games/sudoku/format-time';
 import { SudokuResultsService, SudokuStats } from '../games/sudoku/services/sudoku-results.service';
 
-type GameTypeKey = 'PESEKATESH' | 'PESEQINDSH' | 'DERR' | 'SUDOKU' | 'POKER';
+type GameTypeKey = 'PESEKATESH' | 'PESEQINDSH' | 'DERR' | 'SUDOKU' | 'POKER' | 'MINESWEEPER';
 
 interface GameFilterOption {
   key: GameTypeKey;
@@ -53,6 +58,16 @@ interface GameFilterOption {
         </div>
       </div>
 
+      <div class="stats-grid" *ngIf="selectedGame==='MINESWEEPER' && minesweeper as levels">
+        <div class="stat-card" *ngFor="let level of minesweeperLevels">
+          <span class="stat-value">{{ levels[level].solved }}</span>
+          <span class="stat-label">{{ minesweeperLabel[level] }} — të fituara</span>
+          <span class="stat-label">
+            Koha më e mirë: {{ levels[level].bestTimeMs === null ? '—' : formatTime(levels[level].bestTimeMs!) }}
+          </span>
+        </div>
+      </div>
+
       <div class="stats-grid" *ngIf="selectedGame!=='SUDOKU' && stats as s">
         <div class="stat-card">
           <span class="stat-value">{{ s.gamesPlayed }}</span>
@@ -75,7 +90,7 @@ interface GameFilterOption {
           <span class="stat-label">Vend i 4-t</span>
         </div>
       </div>
-      <p class="hint" *ngIf="!loadError && !stats && !sudoku && !poker">Duke ngarkuar...</p>
+      <p class="hint" *ngIf="!loadError && !stats && !sudoku && !poker && !minesweeper">Duke ngarkuar...</p>
       <p class="hint error" *ngIf="loadError">{{ loadError }}</p>
     </div>
   `,
@@ -165,6 +180,7 @@ export class StatsPageComponent implements OnInit {
     { key: 'DERR', label: 'Derri në Dorë' },
     { key: 'SUDOKU', label: 'Sudoku' },
     { key: 'POKER', label: 'Poker' },
+    { key: 'MINESWEEPER', label: 'Minesweeper' },
   ];
 
   selectedGame: GameTypeKey = 'PESEKATESH';
@@ -172,13 +188,17 @@ export class StatsPageComponent implements OnInit {
   loadError: string | null = null;
   sudoku: SudokuStats | null = null;
   poker: PokerStats | null = null;
+  minesweeper: MinesweeperStats | null = null;
+  readonly minesweeperLevels = RANKED_LEVELS;
+  readonly minesweeperLabel = LEVEL_LABEL;
   readonly difficulties = DIFFICULTIES;
   readonly difficultyLabel = DIFFICULTY_LABEL;
   readonly formatTime = formatTime;
 
   constructor(private auth: AuthService, private cdr: ChangeDetectorRef,
               private sudokuResults: SudokuResultsService,
-              private pokerResults: PokerResultsService) {}
+              private pokerResults: PokerResultsService,
+              private minesweeperResults: MinesweeperResultsService) {}
 
   ngOnInit(): void {
     this.loadStats();
@@ -195,6 +215,7 @@ export class StatsPageComponent implements OnInit {
     this.stats = null;
     this.sudoku = null;
     this.poker = null;
+    this.minesweeper = null;
     this.loadError = null;
     try {
       if (game === 'SUDOKU') {
@@ -203,6 +224,9 @@ export class StatsPageComponent implements OnInit {
       } else if (game === 'POKER') {
         const poker = await this.pokerResults.getStats();
         if (this.selectedGame === game) this.poker = poker;
+      } else if (game === 'MINESWEEPER') {
+        const minesweeper = await this.minesweeperResults.getStats();
+        if (this.selectedGame === game) this.minesweeper = minesweeper;
       } else {
         const stats = await this.auth.getStats(game);
         // përdoruesi mund të ketë ndërruar tab ndërkohë

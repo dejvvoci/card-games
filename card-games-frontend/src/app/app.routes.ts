@@ -39,4 +39,10 @@ export const routes: Routes = [
       .then((m) => m.PokerBoardComponent),
     canActivate: [authGuard],
   },
+  {
+    path: 'minesweeper',
+    loadComponent: () => import('./games/minesweeper/components/minesweeper-board/minesweeper-board.component')
+      .then((m) => m.MinesweeperBoardComponent),
+    canActivate: [authGuard],
+  },
 ];
