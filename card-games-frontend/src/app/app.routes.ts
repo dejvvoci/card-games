@@ -35,9 +35,11 @@ export const routes: Routes = [
   },
   {
     path: 'poker',
-    loadComponent: () => import('./games/poker/components/poker-board/poker-board.component')
-      .then((m) => m.PokerBoardComponent),
+    loadComponent: () => import('./games/poker/components/poker-home/poker-home.component')
+      .then((m) => m.PokerHomeComponent),
     canActivate: [authGuard],
+    // linku i ftesës (/poker?room=KODI) lejon mysafirët të hyjnë në një tavolinë online
+    data: { guestInvite: true },
   },
   {
     path: 'minesweeper',

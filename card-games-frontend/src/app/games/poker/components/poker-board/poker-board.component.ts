@@ -5,6 +5,8 @@ import {
   computed,
   effect,
   inject,
+  input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -71,6 +73,10 @@ export class PokerBoardComponent {
   private readonly timing = inject(POKER_TIMING);
   private readonly random = inject(POKER_RANDOM);
   private readonly user = inject(AuthService).username() ?? 'anonim';
+
+  /** Brenda hyrjes së Pokerit: "mbrapa" kthen te menuja e saj, jo te lista e lojërave */
+  readonly embedded = input(false);
+  readonly left = output<void>();
 
   readonly session = signal<PokerSession | null>(loadSession(this.user));
   /** true = ekrani i zgjedhjeve; loja ndalet derisa të kthehesh */
@@ -210,7 +216,8 @@ export class PokerBoardComponent {
   }
 
   back(): void {
-    void this.router.navigateByUrl('/');
+    if (this.embedded()) this.left.emit();
+    else void this.router.navigateByUrl('/');
   }
 
   private commit(table: Table): void {

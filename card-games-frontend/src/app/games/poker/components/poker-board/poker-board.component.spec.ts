@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { seededRandomInt } from '../../engine/deck';
 import { chipsWon } from '../../state/poker-session';
 import { loadSession } from '../../state/poker-storage';
@@ -204,6 +204,25 @@ describe('PokerBoardComponent', () => {
     expect(text).not.toMatch(ALBANIAN);
     expect(el.querySelector('[data-action="next"]')?.textContent?.trim()).toBe('New Hand');
     expect(el.querySelector('.result')?.textContent).toMatch(/wins? [\d,]+/);
+  });
+
+  it('inside the Poker entry screen, back leaves through the output instead of navigating away', async () => {
+    const { fixture, component, el, click } = await open();
+    fixture.componentRef.setInput('embedded', true);
+    let left = 0;
+    component.left.subscribe(() => left++);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+    await click('.back-btn');
+    expect(left).toBe(1);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(el.querySelector('.back-btn')).not.toBeNull();
+  });
+
+  it('on its own, back goes to the list of games', async () => {
+    const { component } = await open();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    component.back();
+    expect(navigate).toHaveBeenCalledWith('/');
   });
 
   it('opens the Hand Rankings panel from a button on the table and gives the focus back', async () => {

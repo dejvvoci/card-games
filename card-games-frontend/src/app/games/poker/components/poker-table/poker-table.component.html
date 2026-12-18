@@ -85,6 +85,28 @@
             <span class="bet" [attr.aria-label]="text.betLabel">{{ fmt(bet) }}</span>
           }
         }
+        @if (seat.timer; as timer) {
+          <!-- shiriti mbushet sipas kohës që mbetet; numri s'lexohet çdo sekondë nga lexuesit e ekranit -->
+          <span
+            class="timer"
+            role="timer"
+            [class.low]="timer.low"
+            [class.bank]="timer.usingBank"
+            [style.--left.%]="timer.fraction * 100"
+            [attr.aria-label]="
+              (timer.usingBank ? terms.timeBank + ': ' : '') + timer.seconds + ' seconds left'
+            "
+          >
+            <span aria-hidden="true">{{
+              (timer.usingBank ? terms.timeBank + ' ' : '') + clock(timer.seconds)
+            }}</span>
+            @if (!timer.usingBank && timer.bankSeconds > 0) {
+              <span class="bank-left" aria-hidden="true" [attr.title]="terms.timeBank"
+                >+{{ clock(timer.bankSeconds) }}</span
+              >
+            }
+          </span>
+        }
         @if (seat.status) {
           <span class="status">{{ seat.status }}</span>
         }

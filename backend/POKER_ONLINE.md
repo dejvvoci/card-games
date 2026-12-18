@@ -105,10 +105,39 @@ cd backend
 mvn test
 ```
 
+## Klienti (Angular) — `card-games-frontend/src/app/games/poker`
+
+| Pjesa | Skedari |
+|---|---|
+| Hyrja: "Play vs Bots" / "Play with Friends", linku i ftesës `/poker?room=KODI` | `components/poker-home` |
+| "Create Table", "Join Table", dhoma e pritjes, treguesi i lidhjes | `online/poker-create`, `poker-join`, `poker-lobby`, `poker-connection` (`.component.ts`) |
+| Tavolina online (ripërdor `poker-table`, `poker-actions`, `poker-rankings`) | `online/poker-online.component.*` |
+| REST + STOMP, rilidhja, `pending` pa përditësim optimist | `online/poker-online.service.ts` |
+| Ulëset e mia (sekreti) në këtë pajisje | `online/online-storage.ts` |
+
+- **Asnjë rregull loje te klienti online.** Ai tregon `snapshot.game` siç vjen dhe dërgon vetëm `{type, amount?}` + `version`.
+  Pas një veprimi butonat çaktivizohen deri sa serveri konfirmon (version i ri, `error` ose 4 s pa përgjigje → `sync`).
+- **Lidhja:** `sync` çdo 10 s (mban ulësen gjallë dhe provon serverin); 30 s pa asnjë mesazh → lidhja hidhet dhe hapet sërish;
+  `offline`/`visibilitychange` e kontrollojnë menjëherë. Treguesi: Connected → Reconnecting… → (pas 15 s) Disconnected.
+- **Rifreskimi / rilidhja:** sekreti ruhet në `localStorage` sipas kodit të tavolinës; `/poker?room=KODI` kthen lojtarin te ulësja e vet.
+  Një STOMP `ERROR` (tavolina s'ekziston më, p.sh. pas një deploy) e harron ulësen dhe shpjegon pse.
+- **Dy skeda me të njëjtën ulëse:** e dyta e merr ulësen, e para merr `closed: replaced` dhe nuk rilidhet vetë ("Use here" e merr mbrapsht).
+- Endpoint-i vjen nga `environment.pokerWsEndpoint` (`ws://localhost:8080/ws-poker` / `wss://pesekatesh-backend.onrender.com/ws-poker`).
+
+### Provë lokale me dy klientë
+
+```powershell
+cd backend; mvn spring-boot:run          # serveri (Postgres lokal)
+cd card-games-frontend; npm start        # klienti te http://localhost:4200
+```
+
+Dy skedat e të njëjtit shfletues ndajnë `localStorage` (do ta ndanin edhe ulësen). Hap njërin te `http://localhost:4200` (host,
+me llogari) dhe tjetrin te `http://127.0.0.1:4200` (mysafir, me linkun e ftesës), ose përdor dy shfletues / një telefon.
+
 ## Kufizime të njohura
 
 - Gjendja është në kujtesë: rinisja e serverit (p.sh. Manual Deploy në Render) i mbyll të gjitha tavolinat. Një instancë e vetme.
 - Një lojtar që fshin sekretin e ulëses (mysafir pa llogari) s'mund ta rimarrë ulësjen; përdoruesit e loguar po.
 - Blinds-i shkon edhe për lojtarët "Sitting Out" (motori u ndan letra gjithë atyre me çipa).
 - Rezultatet online në statistika besohen si çdo rezultat tjetër: dy llogari të të njëjtit person mund t'i rrisin statistikat.
-- Nuk ka histori të duarve të mëparshme (opsionale në specifikim); loja e fundit shihet te `game.log` dhe `game.result`.
+- Nuk ka pre-action (p.sh. "Check/Fold" para radhës) dhe nuk ka histori të duarve të mëparshme (opsionale në specifikim); loja e fundit shihet te `game.log` dhe `game.result`.

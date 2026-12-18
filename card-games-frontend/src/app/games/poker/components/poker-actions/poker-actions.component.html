@@ -8,6 +8,7 @@
         [min]="range.min"
         [max]="range.max"
         [value]="amount()"
+        [disabled]="disabled()"
         (input)="set(+$any($event.target).value)"
       />
       <input
@@ -18,20 +19,31 @@
         [min]="range.min"
         [max]="range.max"
         [value]="amount()"
+        [disabled]="disabled()"
         (change)="typed(box)"
         (keydown.enter)="typed(box)"
       />
     </div>
     <div class="presets">
       @for (p of presets; track p.label) {
-        <button type="button" class="preset" (click)="preset(p.fraction)">{{ p.label }}</button>
+        <button type="button" class="preset" [disabled]="disabled()" (click)="preset(p.fraction)">
+          {{ p.label }}
+        </button>
       }
-      <button type="button" class="preset" (click)="set(range.max)">{{ terms.allIn }}</button>
+      <button type="button" class="preset" [disabled]="disabled()" (click)="set(range.max)">
+        {{ terms.allIn }}
+      </button>
     </div>
   }
 
   <div class="buttons">
-    <button type="button" class="fold" data-action="fold" (click)="acted.emit({ type: 'fold' })">
+    <button
+      type="button"
+      class="fold"
+      data-action="fold"
+      [disabled]="disabled()"
+      (click)="acted.emit({ type: 'fold' })"
+    >
       {{ terms.fold }}
     </button>
     @if (valid().check) {
@@ -39,18 +51,31 @@
         type="button"
         class="call"
         data-action="check"
+        [disabled]="disabled()"
         (click)="acted.emit({ type: 'check' })"
       >
         {{ terms.check }}
       </button>
     }
     @if (valid().call !== null) {
-      <button type="button" class="call" data-action="call" (click)="acted.emit({ type: 'call' })">
+      <button
+        type="button"
+        class="call"
+        data-action="call"
+        [disabled]="disabled()"
+        (click)="acted.emit({ type: 'call' })"
+      >
         {{ callLabel() }}
       </button>
     }
     @if (range()) {
-      <button type="button" class="raise" data-action="raise" (click)="raise()">
+      <button
+        type="button"
+        class="raise"
+        data-action="raise"
+        [disabled]="disabled()"
+        (click)="raise()"
+      >
         {{ raiseLabel() }}
       </button>
     }

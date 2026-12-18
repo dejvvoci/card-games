@@ -102,6 +102,22 @@ describe('PokerActionsComponent', () => {
     expect(acted).toEqual([{ type: 'raise', amount: 613 }, { type: 'call' }, { type: 'fold' }]);
   });
 
+  it('disables every control while the action waits for the server', async () => {
+    const { fixture, el, acted } = await render(FACING_BET);
+    fixture.componentRef.setInput('disabled', true);
+    await fixture.whenStable();
+    const controls = [
+      ...el.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input'),
+    ];
+    expect(controls.length).toBeGreaterThan(6);
+    expect(controls.every((c) => c.disabled)).toBe(true);
+    el.querySelector<HTMLButtonElement>('[data-action="call"]')!.click();
+    expect(acted).toEqual([]);
+    fixture.componentRef.setInput('disabled', false);
+    await fixture.whenStable();
+    expect(el.querySelector<HTMLButtonElement>('[data-action="call"]')!.disabled).toBe(false);
+  });
+
   it('labels the controls in English for screen readers', async () => {
     const { el } = await render(FACING_BET);
     expect(el.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe('Your actions');

@@ -1,0 +1,79 @@
+/* Shton mbi stilet e tavolinës kundër bot-eve (poker-board.component.css) */
+.top {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.top .info {
+  flex-basis: 100%;
+  order: 3;
+}
+
+.panel {
+  width: 100%;
+  max-width: 380px;
+  box-sizing: border-box;
+  margin-top: 4vh;
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft-quinary);
+}
+.panel h2 {
+  color: var(--color-quinary-deep);
+}
+.panel .next {
+  width: 100%;
+}
+
+.alert {
+  width: 100%;
+  max-width: 480px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1.5px solid var(--color-quinary);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-quinary-deep);
+  font-size: 13px;
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
+
+.sitting,
+.confirm {
+  width: 100%;
+  max-width: 480px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1.5px solid var(--color-quinary);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-align: center;
+  font-size: 14px;
+}
+.sitting .next {
+  min-height: 44px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+}
+.row > * {
+  flex: 1;
+  min-height: 44px;
+}
+.danger {
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-quinary-deep);
+  color: var(--color-text-on-quinary);
+  font-weight: var(--weight-semibold);
+}

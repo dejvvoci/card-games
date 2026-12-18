@@ -14,6 +14,8 @@ export class PokerActionsComponent {
   /** Gjithë çipat në tavolinë, përfshirë bastet e këtij raundi */
   readonly pot = input.required<number>();
   readonly currentBet = input.required<number>();
+  /** Online: veprimi u dërgua dhe pritet konfirmimi i serverit; asgjë s'ndryshon para tij */
+  readonly disabled = input(false);
   readonly acted = output<Action>();
 
   /** Tekstet vijnë nga fjalori i vetëm i pokerit */

@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { Card } from '../../../../models/card.model';
 import { PublicPlayer, PublicState } from '../../engine/types';
+import { SeatInfo, SeatTimer, clock } from '../../online/online-view';
 import { categoryName } from '../../state/hand-text';
 import { POSITION, STREET_NAME, TABLE_TEXT, TERMS, formatChips } from '../../state/poker-terms';
 import { displayName, potName } from '../../state/poker-text';
@@ -87,6 +88,8 @@ interface SeatView {
   tall: Point;
   badges: Badge[];
   status: string;
+  /** Vetëm online: koha që i mbetet ulëses që ka radhën */
+  timer: SeatTimer | null;
   active: boolean;
   winner: boolean;
 }
@@ -102,10 +105,13 @@ export class PokerTableComponent {
   readonly view = input.required<PublicState>();
   /** Letrat e dorës fituese që theksohen; null gjatë lojës */
   readonly highlight = input<readonly Card[] | null>(null);
+  /** Vetëm online: statuse dhe kohëmatës shtesë sipas id-së së lojtarit */
+  readonly seatInfo = input<Record<string, SeatInfo>>({});
 
   readonly terms = TERMS;
   readonly text = TABLE_TEXT;
   readonly fmt = formatChips;
+  readonly clock = clock;
 
   readonly streetName = computed(() => {
     const { street, result } = this.view();
@@ -124,15 +130,18 @@ export class PokerTableComponent {
     const n = view.players.length;
     const mine = view.players.findIndex((p) => p.id === view.viewerId);
     const winners = new Set(view.result?.pots.flatMap((p) => p.winners));
+    const info = this.seatInfo();
     return view.players.map((player, seat) => {
       const place = (seat - mine + n) % n;
+      const extra = info[player.id];
       return {
         player,
         name: displayName(player.id, player.name, view.viewerId),
         wide: WIDE[n][place],
         tall: TALL[n][place],
         badges: this.badges(view, seat),
-        status: this.status(view, player, seat),
+        status: extra?.status ?? this.status(view, player, seat),
+        timer: extra?.timer ?? null,
         active: view.toAct === seat,
         winner: winners.has(player.id),
       };
