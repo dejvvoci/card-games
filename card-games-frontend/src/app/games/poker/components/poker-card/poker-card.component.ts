@@ -1,9 +1,10 @@
 import { Component, computed, input } from '@angular/core';
 import { Card } from '../../../../models/card.model';
 import { PlayingCardComponent } from '../../../../shared/playing-card/playing-card.component';
+import { TABLE_TEXT } from '../../state/poker-terms';
 import { cardName } from '../../state/poker-text';
 
-/** Letra e përbashkët me emër për lexuesit e ekranit; madhësinë ia jep prindi me `width` */
+/** Letra e përbashkët me emër (anglisht) për lexuesit e ekranit; madhësinë ia jep prindi me `width` */
 @Component({
   selector: 'app-poker-card',
   standalone: true,
@@ -68,7 +69,7 @@ export class PokerCardComponent {
 
   readonly label = computed(() => {
     const card = this.card();
-    if (!card) return 'Letër e mbyllur';
-    return this.winning() ? `${cardName(card)}, në dorën fituese` : cardName(card);
+    if (!card) return TABLE_TEXT.faceDownCard;
+    return this.winning() ? `${cardName(card)}, ${TABLE_TEXT.inWinningHand}` : cardName(card);
   });
 }

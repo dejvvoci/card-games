@@ -132,17 +132,17 @@ describe('poker storage', () => {
 });
 
 describe('poker log text', () => {
-  const context = { names: { ti: 'Ti', b: 'Arta' }, humanId: 'ti', potCount: 2 };
+  const context = { names: { ti: 'Ti', b: 'Arta' }, viewerId: 'ti', potCount: 2 };
 
   it('speaks to me in the second person', () => {
     const entry = { type: 'action', action: 'raise', amount: 40, allIn: false } as const;
-    expect(logText({ ...entry, playerId: 'ti' }, context)).toBe('Ti rrite në 40');
-    expect(logText({ ...entry, playerId: 'b' }, context)).toBe('Arta rriti në 40');
+    expect(logText({ ...entry, playerId: 'ti' }, context)).toBe('You raise to 40');
+    expect(logText({ ...entry, playerId: 'b' }, context)).toBe('Arta raises to 40');
   });
 
   it('names the pot when there is more than one', () => {
     expect(logText({ type: 'win', playerId: 'b', amount: 90, pot: 1 }, context)).toBe(
-      'Arta fitoi 90 (side pot)',
+      'Arta wins 90 (Side Pot 1)',
     );
   });
 });

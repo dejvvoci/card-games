@@ -1,9 +1,16 @@
 import { Component, computed, input, linkedSignal, output } from '@angular/core';
 import { BOT_LEVELS, BotLevel } from '../../bots/types';
 import { MAX_BOTS, PokerSetup, setupError } from '../../state/poker-session';
-import { LEVEL_NAME } from '../../state/poker-text';
+import { TERMS } from '../../state/poker-terms';
 
 type NumberField = 'startingStack' | 'smallBlind' | 'bigBlind';
+
+/** Ekrani i zgjedhjeve është jashtë tavolinës, ndaj niveli mbetet në gjuhën e faqes */
+const LEVEL_LABEL: Record<BotLevel, string> = {
+  easy: 'Lehtë',
+  medium: 'Mesatar',
+  hard: 'Vështirë',
+};
 
 const LEVEL_HINT: Record<BotLevel, string> = {
   easy: 'Luan thjesht, bën call shpesh dhe rrallë bluff-on.',
@@ -219,13 +226,13 @@ export class PokerSetupComponent {
 
   readonly botChoices = Array.from({ length: MAX_BOTS }, (_, i) => i + 1);
   readonly fields: { key: NumberField; label: string }[] = [
-    { key: 'startingStack', label: 'Çipat fillestare' },
-    { key: 'smallBlind', label: 'Small blind' },
-    { key: 'bigBlind', label: 'Big blind' },
+    { key: 'startingStack', label: `Starting ${TERMS.stack}` },
+    { key: 'smallBlind', label: TERMS.smallBlind },
+    { key: 'bigBlind', label: TERMS.bigBlind },
   ];
 
   readonly levels = BOT_LEVELS;
-  readonly levelName = LEVEL_NAME;
+  readonly levelName = LEVEL_LABEL;
   readonly levelHint = LEVEL_HINT;
 
   readonly setup = linkedSignal<PokerSetup>(() => ({ ...this.initial() }));

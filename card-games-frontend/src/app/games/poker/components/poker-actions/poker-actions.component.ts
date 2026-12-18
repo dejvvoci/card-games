@@ -1,5 +1,6 @@
 import { Component, computed, input, linkedSignal, output } from '@angular/core';
 import { Action, ValidActions } from '../../engine/types';
+import { TABLE_TEXT, TERMS, formatChips } from '../../state/poker-terms';
 
 /** Paneli i veprimeve: shfaq vetëm atë që lejon motori, me shumat brenda kufijve të tij */
 @Component({
@@ -15,6 +16,10 @@ export class PokerActionsComponent {
   readonly currentBet = input.required<number>();
   readonly acted = output<Action>();
 
+  /** Tekstet vijnë nga fjalori i vetëm i pokerit */
+  readonly terms = TERMS;
+  readonly text = TABLE_TEXT;
+
   readonly range = computed(() => this.valid().bet ?? this.valid().raise);
   readonly amount = linkedSignal(() => this.range()?.min ?? 0);
 
@@ -23,16 +28,24 @@ export class PokerActionsComponent {
     return call !== null && call === allIn;
   });
 
+  /** "Call 200", ose "All-in 200" kur call-i të le pa çipa */
+  readonly callLabel = computed(() => {
+    const name = this.callIsAllIn() ? TERMS.allIn : TERMS.call;
+    return `${name} ${formatChips(this.valid().call ?? 0)}`;
+  });
+
+  /** "Bet 300", "Raise to 600", "All-in 1,250" */
   readonly raiseLabel = computed(() => {
     const amount = this.amount();
-    if (amount === this.range()?.max) return `All-in ${amount}`;
-    return this.valid().bet ? `Bast ${amount}` : `Rrit në ${amount}`;
+    const shown = formatChips(amount);
+    if (amount === this.range()?.max) return `${TERMS.allIn} ${shown}`;
+    return this.valid().bet ? `${TERMS.bet} ${shown}` : `${TERMS.raiseTo} ${shown}`;
   });
 
   readonly presets = [
-    { label: '½ pot', fraction: 0.5 },
-    { label: '¾ pot', fraction: 0.75 },
-    { label: 'Pot', fraction: 1 },
+    { label: `½ ${TERMS.pot}`, fraction: 0.5 },
+    { label: `¾ ${TERMS.pot}`, fraction: 0.75 },
+    { label: TERMS.pot, fraction: 1 },
   ];
 
   set(value: number): void {

@@ -1,6 +1,6 @@
 import { Card } from '../../../models/card.model';
 import { fullDeck, seededRandomInt, shuffledDeck } from './deck';
-import { CATEGORY, evaluate, handName } from './evaluator';
+import { CATEGORY, evaluate } from './evaluator';
 
 const SUIT = { s: 'MAC', h: 'ZEMER', d: 'ROMB', c: 'SPATHI' } as const;
 /** "As Th 2c" → letrat përkatëse */
@@ -23,25 +23,25 @@ function* fives(list: readonly Card[]): Generator<Card[]> {
 
 describe('poker hand evaluator', () => {
   // nga më e dobëta te më e forta
-  const hands: [string, string][] = [
-    ['Letra e lartë', 'As Kd 9h 7c 5s 3d 2h'],
-    ['Një çift', 'As Ad 9h 7c 5s 3d 2h'],
-    ['Dy çifte', 'As Ad 9h 9c 5s 3d 2h'],
-    ['Tris', 'As Ad Ah 9c 5s 3d 2h'],
-    ['Shkallë', '9s 8d 7h 6c 5s 2d 2h'],
-    ['Ngjyrë', 'As Js 9s 7s 5s 3d 2h'],
-    ['Full', 'As Ad Ah 9c 9s 3d 2h'],
-    ['Poker', 'As Ad Ah Ac 5s 3d 2h'],
-    ['Shkallë me ngjyrë', '9s 8s 7s 6s 5s Ad Ah'],
-    ['Royal flush', 'As Ks Qs Js Ts 3d 2h'],
+  const hands: [string, number, string][] = [
+    ['High Card', CATEGORY.HIGH_CARD, 'As Kd 9h 7c 5s 3d 2h'],
+    ['One Pair', CATEGORY.PAIR, 'As Ad 9h 7c 5s 3d 2h'],
+    ['Two Pair', CATEGORY.TWO_PAIR, 'As Ad 9h 9c 5s 3d 2h'],
+    ['Three of a Kind', CATEGORY.TRIPS, 'As Ad Ah 9c 5s 3d 2h'],
+    ['Straight', CATEGORY.STRAIGHT, '9s 8d 7h 6c 5s 2d 2h'],
+    ['Flush', CATEGORY.FLUSH, 'As Js 9s 7s 5s 3d 2h'],
+    ['Full House', CATEGORY.FULL_HOUSE, 'As Ad Ah 9c 9s 3d 2h'],
+    ['Four of a Kind', CATEGORY.QUADS, 'As Ad Ah Ac 5s 3d 2h'],
+    ['Straight Flush', CATEGORY.STRAIGHT_FLUSH, '9s 8s 7s 6s 5s Ad Ah'],
+    ['Royal Flush', CATEGORY.STRAIGHT_FLUSH, 'As Ks Qs Js Ts 3d 2h'],
   ];
 
-  it.each(hands)('recognises %s', (name, text) => {
-    expect(handName(evaluate(cards(text)))).toBe(name);
+  it.each(hands)('recognises %s', (_name, category, text) => {
+    expect(evaluate(cards(text)).category).toBe(category);
   });
 
   it('ranks the categories in the right order', () => {
-    const scores = hands.map(([, text]) => score(text));
+    const scores = hands.map(([, , text]) => score(text));
     expect(scores).toEqual([...scores].sort((a, b) => a - b));
     expect(new Set(scores).size).toBe(scores.length);
   });

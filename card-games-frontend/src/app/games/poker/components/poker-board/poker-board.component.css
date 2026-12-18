@@ -31,6 +31,10 @@ button:disabled {
   justify-content: space-between;
   gap: 8px;
 }
+.back-btn,
+.top .chip {
+  white-space: nowrap;
+}
 .back-btn {
   background: transparent;
   border: 0;
@@ -51,6 +55,13 @@ button:disabled {
   color: var(--color-text);
   font-size: 12px;
   font-weight: var(--weight-semibold);
+}
+
+.tools {
+  width: 100%;
+  max-width: 880px;
+  display: flex;
+  justify-content: flex-end;
 }
 
 .dock,
@@ -108,10 +119,6 @@ button:disabled {
 .pot-line.on {
   border-color: var(--color-border-strong);
   background: var(--color-surface-tint);
-}
-.pot-line strong {
-  color: var(--color-quinary);
-  font-weight: var(--weight-semibold);
 }
 .next {
   min-height: 46px;

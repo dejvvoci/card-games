@@ -1,5 +1,6 @@
 import { Card } from '../../../models/card.model';
 import { RandomInt, cryptoRandomInt, fullDeck, seededRandomInt, shuffledDeck } from './deck';
+import { CATEGORY } from './evaluator';
 import {
   advance,
   applyAction,
@@ -231,7 +232,7 @@ describe('poker showdown', () => {
       [600, ['p2', 'p3'], ['p2']],
     ]);
     expect(stacks(t)).toEqual([400, 600, 600, 400]);
-    expect(t.result!.hands['p0'].name).toBe('Një çift');
+    expect(t.result!.hands['p0'].category).toBe(CATEGORY.PAIR);
     expect(t.result!.hands['p0'].cards).toHaveLength(5);
   });
 

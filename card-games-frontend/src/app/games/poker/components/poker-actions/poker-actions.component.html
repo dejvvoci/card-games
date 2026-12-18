@@ -1,10 +1,10 @@
-<div class="actions" role="group" aria-label="Veprimet e tua">
+<div class="actions" role="group" [attr.aria-label]="text.yourActions">
   @if (range(); as range) {
     <div class="amount">
       <input
         type="range"
         step="1"
-        aria-label="Shuma me rrëshqitës"
+        [attr.aria-label]="text.amountSlider"
         [min]="range.min"
         [max]="range.max"
         [value]="amount()"
@@ -14,7 +14,7 @@
         #box
         type="number"
         inputmode="numeric"
-        aria-label="Shuma"
+        [attr.aria-label]="text.amount"
         [min]="range.min"
         [max]="range.max"
         [value]="amount()"
@@ -26,13 +26,13 @@
       @for (p of presets; track p.label) {
         <button type="button" class="preset" (click)="preset(p.fraction)">{{ p.label }}</button>
       }
-      <button type="button" class="preset" (click)="set(range.max)">All-in</button>
+      <button type="button" class="preset" (click)="set(range.max)">{{ terms.allIn }}</button>
     </div>
   }
 
   <div class="buttons">
     <button type="button" class="fold" data-action="fold" (click)="acted.emit({ type: 'fold' })">
-      Hiq dorë
+      {{ terms.fold }}
     </button>
     @if (valid().check) {
       <button
@@ -41,12 +41,12 @@
         data-action="check"
         (click)="acted.emit({ type: 'check' })"
       >
-        Kalo
+        {{ terms.check }}
       </button>
     }
     @if (valid().call !== null) {
       <button type="button" class="call" data-action="call" (click)="acted.emit({ type: 'call' })">
-        {{ callIsAllIn() ? 'All-in' : 'Paguaj' }} {{ valid().call }}
+        {{ callLabel() }}
       </button>
     }
     @if (range()) {

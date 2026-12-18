@@ -15,29 +15,12 @@ export const CATEGORY = {
   STRAIGHT_FLUSH: 8,
 } as const;
 
-const NAMES = [
-  'Letra e lartë',
-  'Një çift',
-  'Dy çifte',
-  'Tris',
-  'Shkallë',
-  'Ngjyrë',
-  'Full',
-  'Poker',
-  'Shkallë me ngjyrë',
-];
-
 export interface Hand {
   category: HandCategory;
   /** Sa më i lartë, aq më e fortë dora; duar të barabarta kanë të njëjtin numër */
   score: number;
   /** 5 letrat që formojnë dorën, nga më e rëndësishmja */
   cards: Card[];
-}
-
-export function handName(hand: Hand): string {
-  const royal = hand.category === CATEGORY.STRAIGHT_FLUSH && hand.cards[0].rank === 14;
-  return royal ? 'Royal flush' : NAMES[hand.category];
 }
 
 function toHand(category: HandCategory, cards: Card[]): Hand {

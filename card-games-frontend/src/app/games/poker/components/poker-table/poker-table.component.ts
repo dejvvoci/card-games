@@ -1,7 +1,9 @@
 import { Component, computed, input } from '@angular/core';
 import { Card } from '../../../../models/card.model';
 import { PublicPlayer, PublicState } from '../../engine/types';
-import { STREET_NAME, potName } from '../../state/poker-text';
+import { categoryName } from '../../state/hand-text';
+import { POSITION, STREET_NAME, TABLE_TEXT, TERMS, formatChips } from '../../state/poker-terms';
+import { displayName, potName } from '../../state/poker-text';
 import { PokerCardComponent } from '../poker-card/poker-card.component';
 
 type Point = [x: number, y: number];
@@ -72,11 +74,18 @@ const TALL: Record<number, Point[]> = {
   ],
 };
 
+interface Badge {
+  code: string;
+  name: string;
+}
+
 interface SeatView {
   player: PublicPlayer;
+  /** Emri që shfaqet; unë jam gjithmonë "You" */
+  name: string;
   wide: Point;
   tall: Point;
-  badges: string[];
+  badges: Badge[];
   status: string;
   active: boolean;
   winner: boolean;
@@ -94,7 +103,14 @@ export class PokerTableComponent {
   /** Letrat e dorës fituese që theksohen; null gjatë lojës */
   readonly highlight = input<readonly Card[] | null>(null);
 
-  readonly streetName = computed(() => STREET_NAME[this.view().street]);
+  readonly terms = TERMS;
+  readonly text = TABLE_TEXT;
+  readonly fmt = formatChips;
+
+  readonly streetName = computed(() => {
+    const { street, result } = this.view();
+    return STREET_NAME[street === 'HAND_END' && result?.showdown ? 'SHOWDOWN' : street];
+  });
   readonly total = computed(() => this.view().players.reduce((sum, p) => sum + p.committed, 0));
   readonly pots = computed(() => {
     const { pots } = this.view();
@@ -112,13 +128,10 @@ export class PokerTableComponent {
       const place = (seat - mine + n) % n;
       return {
         player,
+        name: displayName(player.id, player.name, view.viewerId),
         wide: WIDE[n][place],
         tall: TALL[n][place],
-        badges: [
-          seat === view.button ? 'D' : '',
-          seat === view.smallBlindSeat ? 'SB' : '',
-          seat === view.bigBlindSeat ? 'BB' : '',
-        ].filter(Boolean),
+        badges: this.badges(view, seat),
         status: this.status(view, player, seat),
         active: view.toAct === seat,
         winner: winners.has(player.id),
@@ -130,12 +143,22 @@ export class PokerTableComponent {
     return !!this.highlight()?.some((c) => c.rank === card.rank && c.suit === card.suit);
   }
 
+  /** Dealer (D), Small Blind (SB), Big Blind (BB) */
+  private badges(view: PublicState, seat: number): Badge[] {
+    const badges: Badge[] = [];
+    if (seat === view.button) badges.push(POSITION.dealer);
+    if (seat === view.smallBlindSeat) badges.push(POSITION.smallBlind);
+    if (seat === view.bigBlindSeat) badges.push(POSITION.bigBlind);
+    return badges;
+  }
+
   private status(view: PublicState, player: PublicPlayer, seat: number): string {
-    if (!player.inHand) return 'Jashtë loje';
-    if (player.folded) return 'Hoqi dorë';
+    if (!player.inHand) return TERMS.eliminated;
+    if (player.folded) return TABLE_TEXT.folded;
     const shown = view.result?.hands[player.id];
-    if (shown) return shown.name;
-    if (view.toAct === seat && !player.isHuman) return 'po mendon…';
-    return player.allIn ? 'All-in' : '';
+    // te pllaka vetëm kategoria; përshkrimi i plotë del te rezultati i dorës
+    if (shown) return categoryName(shown);
+    if (view.toAct === seat && !player.isHuman) return TABLE_TEXT.thinkingStatus;
+    return player.allIn ? TERMS.allIn : '';
   }
 }

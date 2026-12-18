@@ -9,7 +9,7 @@
  */
 import { Card } from '../../../models/card.model';
 import { shuffledDeck } from './deck';
-import { evaluate, handName } from './evaluator';
+import { evaluate } from './evaluator';
 import { buildPots, splitPot } from './pots';
 import {
   Action,
@@ -323,7 +323,7 @@ function finishHand(t: Table, showdown: boolean): Table {
     for (const p of t.players.filter(isLive)) {
       const hand = evaluate([...p.holeCards, ...t.board]);
       scores.set(p.id, hand.score);
-      hands[p.id] = { category: hand.category, name: handName(hand), cards: hand.cards };
+      hands[p.id] = { category: hand.category, cards: hand.cards };
     }
   }
 

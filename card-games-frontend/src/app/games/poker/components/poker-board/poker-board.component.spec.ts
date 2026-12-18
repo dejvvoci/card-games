@@ -7,6 +7,10 @@ import { chipsWon } from '../../state/poker-session';
 import { loadSession } from '../../state/poker-storage';
 import { POKER_RANDOM, POKER_TIMING, PokerBoardComponent } from './poker-board.component';
 
+/** Fjalë shqipe që s'duhet të mbeten brenda tavolinës */
+const ALBANIAN =
+  /\b(pot-i|hiq|kalo|paguaj|bast|rrit|dora|lojë|historia|letër|letrat|çift|tris|shkallë|ngjyrë|radha|fiton|mendon|hoqi|jashtë|hapen|çipa)\b/i;
+
 describe('PokerBoardComponent', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -59,10 +63,10 @@ describe('PokerBoardComponent', () => {
     await settle();
 
     expect(el.querySelectorAll('.seat')).toHaveLength(3);
-    expect(labels('[data-seat="ti"] app-poker-card')).not.toContain('Letër e mbyllur');
+    expect(labels('[data-seat="ti"] app-poker-card')).not.toContain('Face-down card');
     for (const seat of ['bot-1', 'bot-2']) {
       const cards = labels(`[data-seat="${seat}"] app-poker-card`);
-      expect(cards.every((label) => label === 'Letër e mbyllur')).toBe(true);
+      expect(cards.every((label) => label === 'Face-down card')).toBe(true);
     }
     expect(
       component
@@ -108,10 +112,10 @@ describe('PokerBoardComponent', () => {
 
     await type('999999');
     expect(box.value).toBe(String(range.max));
-    expect(raiseButton()).toBe(`All-in ${range.max}`);
+    expect(raiseButton()).toBe(`All-in ${range.max.toLocaleString('en-US')}`);
     await type('1');
     expect(box.value).toBe(String(range.min));
-    expect(raiseButton()).toContain(String(range.min));
+    expect(raiseButton()).toContain(range.min.toLocaleString('en-US'));
   });
 
   it('plays a hand to the end, records it once and deals the next one', async () => {
@@ -133,7 +137,7 @@ describe('PokerBoardComponent', () => {
     });
     request.flush(null);
 
-    expect(el.querySelector('.result')?.textContent).toContain('fiton');
+    expect(el.querySelector('.result')?.textContent).toMatch(/wins? [\d,]+/);
     await click('[data-action="next"]');
     expect(component.view()!.handNumber).toBe(2);
   });
@@ -157,6 +161,65 @@ describe('PokerBoardComponent', () => {
     expect(loadSession('ana')!.setup.startingStack).toBe(500);
   });
 
+  it('writes everything inside the table in English, with commas in the numbers', async () => {
+    const { component, el, settle, click } = await open();
+    component.start({
+      bots: 2,
+      startingStack: 12000,
+      smallBlind: 100,
+      bigBlind: 200,
+      level: 'medium',
+    });
+    await settle();
+
+    const seen: string[] = [];
+    const collect = () => {
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.querySelector('.back-btn')?.remove(); // "← Lojërat" është navigim jashtë tavolinës
+      seen.push(copy.textContent ?? '');
+      for (const node of copy.querySelectorAll('[aria-label], [title]')) {
+        seen.push(node.getAttribute('aria-label') ?? '', node.getAttribute('title') ?? '');
+      }
+    };
+
+    expect(el.querySelector('.info')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Hand 1 · Blinds 100/200 · Medium',
+    );
+    expect(el.querySelector('[data-seat="ti"] .name')?.textContent).toBe('You');
+    for (const stack of el.querySelectorAll('.stack')) {
+      expect(stack.textContent).toMatch(/^\d{1,3}(,\d{3})+$/);
+    }
+    collect();
+    await click('[data-action="rankings"]');
+    collect();
+    await click('app-poker-rankings .close');
+    while (component.view()!.street !== 'HAND_END') {
+      await click(component.valid()!.check ? '[data-action="check"]' : '[data-action="call"]');
+      await settle();
+      collect();
+    }
+
+    const text = seen.join(' | ');
+    expect(text).not.toMatch(/[ëçËÇ]/);
+    expect(text).not.toMatch(ALBANIAN);
+    expect(el.querySelector('[data-action="next"]')?.textContent?.trim()).toBe('New Hand');
+    expect(el.querySelector('.result')?.textContent).toMatch(/wins? [\d,]+/);
+  });
+
+  it('opens the Hand Rankings panel from a button on the table and gives the focus back', async () => {
+    const { component, el, settle, click } = await open();
+    component.start({ bots: 1, startingStack: 1000, smallBlind: 5, bigBlind: 10, level: 'medium' });
+    await settle();
+    const button = el.querySelector<HTMLButtonElement>('[data-action="rankings"]')!;
+    expect(button.textContent?.trim()).toBe('Hand Rankings');
+
+    await click('[data-action="rankings"]');
+    expect(el.querySelectorAll('app-poker-rankings li')).toHaveLength(10);
+    await click('app-poker-rankings .close');
+    expect(el.querySelector('app-poker-rankings')).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
   it('announces the end of the game and returns to the setup screen', async () => {
     const { component, el, settle, click, fixture } = await open();
     component.start({ bots: 1, startingStack: 100, smallBlind: 5, bigBlind: 10, level: 'medium' });
@@ -172,7 +235,7 @@ describe('PokerBoardComponent', () => {
     await fixture.whenStable();
 
     expect(component.over()).toBe(true);
-    expect(el.querySelector('.verdict')?.textContent).toMatch(/Urime|pa çipa/);
+    expect(el.querySelector('.verdict')?.textContent).toMatch(/Winner|Eliminated/);
     await click('[data-action="again"]');
     expect(el.querySelector('[data-action="start"]')).not.toBeNull();
     expect(el.querySelector('[data-action="resume"]')).toBeNull();

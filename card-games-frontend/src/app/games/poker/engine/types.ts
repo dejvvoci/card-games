@@ -72,8 +72,7 @@ export type HandCategory = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export interface ShownHand {
   category: HandCategory;
-  name: string;
-  /** 5 letrat që formojnë dorën */
+  /** 5 letrat që formojnë dorën, nga më e rëndësishmja; emrin e dorës e gjeneron state/hand-text */
   cards: Card[];
 }
 

@@ -12,7 +12,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../../auth/auth.service';
 import { RandomInt, cryptoRandomInt } from '../../engine/deck';
 import { applyAction, getPublicState, getValidActions, isGameOver } from '../../engine/table';
-import { Action, PotResult, Table } from '../../engine/types';
+import { Action, Table } from '../../engine/types';
 import { PokerResultsService } from '../../services/poker-results.service';
 import {
   DEFAULT_SETUP,
@@ -27,8 +27,10 @@ import {
   withTable,
 } from '../../state/poker-session';
 import { loadSession, saveSession } from '../../state/poker-storage';
-import { LEVEL_NAME, logText, potName } from '../../state/poker-text';
+import { LEVEL_NAME, TABLE_TEXT, TERMS, formatChips } from '../../state/poker-terms';
+import { ResultLine, displayName, logText, resultLines } from '../../state/poker-text';
 import { PokerActionsComponent } from '../poker-actions/poker-actions.component';
+import { PokerRankingsComponent } from '../poker-rankings/poker-rankings.component';
 import { PokerSetupComponent } from '../poker-setup/poker-setup.component';
 import { PokerTableComponent } from '../poker-table/poker-table.component';
 
@@ -51,17 +53,15 @@ export const POKER_RANDOM = new InjectionToken<RandomInt>('POKER_RANDOM', {
   factory: () => cryptoRandomInt,
 });
 
-interface PotLine {
-  name: string;
-  amount: number;
-  winners: string;
-  hand: string;
-}
-
 @Component({
   selector: 'app-poker-board',
   standalone: true,
-  imports: [PokerActionsComponent, PokerSetupComponent, PokerTableComponent],
+  imports: [
+    PokerActionsComponent,
+    PokerRankingsComponent,
+    PokerSetupComponent,
+    PokerTableComponent,
+  ],
   templateUrl: './poker-board.component.html',
   styleUrls: ['./poker-board.component.css'],
 })
@@ -78,6 +78,13 @@ export class PokerBoardComponent {
   /** Cili pot i ka theksuar letrat fituese */
   readonly shownPot = signal(0);
   readonly saveFailed = signal(false);
+  /** Paneli "Hand Rankings" */
+  readonly rankingsOpen = signal(false);
+
+  /** Tekstet vijnë nga fjalori i vetëm i pokerit */
+  readonly terms = TERMS;
+  readonly text = TABLE_TEXT;
+  readonly fmt = formatChips;
 
   /** Ndërfaqja sheh vetëm gjendjen publike, kurrë tavolinën e plotë */
   readonly view = computed(() => {
@@ -101,7 +108,9 @@ export class PokerBoardComponent {
   );
 
   private readonly names = computed<Record<string, string>>(() =>
-    Object.fromEntries(this.view()?.players.map((p) => [p.id, p.name]) ?? []),
+    Object.fromEntries(
+      this.view()?.players.map((p) => [p.id, displayName(p.id, p.name, HUMAN_ID)]) ?? [],
+    ),
   );
 
   /** Historia e dorës, më e reja sipër */
@@ -110,7 +119,7 @@ export class PokerBoardComponent {
     if (!view) return [];
     const context = {
       names: this.names(),
-      humanId: HUMAN_ID,
+      viewerId: HUMAN_ID,
       potCount: view.result?.pots.length ?? 1,
     };
     return view.log.map((entry, i) => ({ i, text: logText(entry, context) })).reverse();
@@ -118,25 +127,19 @@ export class PokerBoardComponent {
 
   readonly waiting = computed(() => {
     const view = this.view();
-    if (!view || view.toAct === null) return 'Po hapen letrat…';
-    return `${view.players[view.toAct].name} po mendon…`;
+    if (!view || view.toAct === null) return TABLE_TEXT.dealing;
+    return TABLE_TEXT.thinking(this.names()[view.players[view.toAct].id]);
   });
 
   readonly announcement = computed(() => {
     const last = this.log()[0]?.text ?? '';
-    return this.valid() ? `${last}. Radha jote.` : last;
+    return this.valid() ? `${last}. ${TABLE_TEXT.yourTurn}.` : last;
   });
 
-  readonly potLines = computed<PotLine[]>(() => {
+  /** Një rresht për çdo pot: kush fitoi, sa dhe me çfarë dore */
+  readonly potLines = computed<ResultLine[]>(() => {
     const result = this.view()?.result;
-    if (!result) return [];
-    const names = this.names();
-    return result.pots.map((pot, i) => ({
-      name: potName(i, result.pots.length),
-      amount: pot.amount,
-      winners: this.winnersText(pot, names),
-      hand: result.hands[pot.winners[0]]?.name ?? '',
-    }));
+    return result ? resultLines(result, { names: this.names(), viewerId: HUMAN_ID }) : [];
   });
 
   /** 5 letrat e fituesit të pot-it të zgjedhur; null kur s'u hap asnjë letër */
@@ -149,6 +152,7 @@ export class PokerBoardComponent {
 
   private readonly actionPanel = viewChild<ElementRef<HTMLElement>>('actionPanel');
   private readonly nextButton = viewChild<ElementRef<HTMLButtonElement>>('nextButton');
+  private readonly rankingsButton = viewChild<ElementRef<HTMLButtonElement>>('rankingsButton');
 
   constructor() {
     // bot-et dhe hapja e letrave ecin vetë, me pushim mes tyre
@@ -199,6 +203,12 @@ export class PokerBoardComponent {
     this.choosing.set(true);
   }
 
+  closeRankings(): void {
+    this.rankingsOpen.set(false);
+    // tastiera: fokusi kthehet te butoni që e hapi panelin
+    this.focus(this.rankingsButton()?.nativeElement);
+  }
+
   back(): void {
     void this.router.navigateByUrl('/');
   }
@@ -217,14 +227,6 @@ export class PokerBoardComponent {
       potWon: chipsWon(table, HUMAN_ID),
     });
     this.saveFailed.set(!saved);
-  }
-
-  private winnersText({ winners, shares }: PotResult, names: Record<string, string>): string {
-    const who = winners.map((id) => names[id]).join(', ');
-    if (winners.length > 1) {
-      return `${who} e ndajnë (${winners.map((id) => shares[id]).join(' / ')})`;
-    }
-    return `${who} fiton`;
   }
 
   private focus(element: HTMLElement | undefined): void {

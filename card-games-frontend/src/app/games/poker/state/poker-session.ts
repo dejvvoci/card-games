@@ -13,6 +13,7 @@ import {
   startHand,
 } from '../engine/table';
 import { Seat, Table } from '../engine/types';
+import { TABLE_TEXT, TERMS } from './poker-terms';
 
 export interface PokerSetup {
   bots: number;
@@ -59,10 +60,11 @@ export function setupError({
   if (![startingStack, smallBlind, bigBlind].every((v) => Number.isInteger(v) && v > 0)) {
     return 'Shkruaj numra të plotë më të mëdhenj se 0.';
   }
-  if (startingStack > MAX_STACK) return "Çipat fillestare s'mund të kalojnë 1 000 000.";
-  if (smallBlind > bigBlind) return "Small blind s'mund të jetë më i madh se big blind.";
+  if (startingStack > MAX_STACK) return `Starting ${TERMS.stack} s'mund të kalojë 1 000 000.`;
+  if (smallBlind > bigBlind)
+    return `${TERMS.smallBlind} s'mund të jetë më i madh se ${TERMS.bigBlind}.`;
   if (bigBlind * 10 > startingStack) {
-    return 'Çipat fillestare duhet të jenë të paktën 10 herë big blind-i.';
+    return `Starting ${TERMS.stack} duhet të jetë të paktën 10 herë ${TERMS.bigBlind}.`;
   }
   return null;
 }
@@ -73,7 +75,7 @@ export function newSession(
   profile: PlayerProfile = EMPTY_PROFILE,
 ): PokerSession {
   const seats: Seat[] = [
-    { id: HUMAN_ID, name: 'Ti', isHuman: true },
+    { id: HUMAN_ID, name: TABLE_TEXT.you, isHuman: true },
     ...BOT_NAMES.slice(0, setup.bots).map((name, i) => ({
       id: `bot-${i + 1}`,
       name,

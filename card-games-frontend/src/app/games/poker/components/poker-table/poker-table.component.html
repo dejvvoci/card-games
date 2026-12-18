@@ -4,9 +4,9 @@
   <div class="center">
     <!-- @for me track sipas shumës: elementi rikrijohet (dhe animohet) kur pot-i ndryshon -->
     @for (amount of [total()]; track amount) {
-      <p class="total">Pot-i: {{ amount }}</p>
+      <p class="total">{{ terms.pot }}: {{ fmt(amount) }}</p>
     }
-    <div class="board" role="group" aria-label="Letrat e komunitetit">
+    <div class="board" role="group" [attr.aria-label]="terms.board">
       @for (card of view().board; track $index) {
         <app-poker-card
           [card]="card"
@@ -21,7 +21,7 @@
     @if (pots().length > 1) {
       <ul class="pots">
         @for (pot of pots(); track pot.name) {
-          <li>{{ pot.name }}: {{ pot.amount }}</li>
+          <li>{{ pot.name }}: {{ fmt(pot.amount) }}</li>
         }
       </ul>
     }
@@ -33,7 +33,7 @@
       class="seat"
       role="group"
       [attr.data-seat]="seat.player.id"
-      [attr.aria-label]="seat.player.name"
+      [attr.aria-label]="seat.name"
       [class.human]="seat.player.isHuman"
       [class.active]="seat.active"
       [class.folded]="seat.player.folded || !seat.player.inHand"
@@ -62,12 +62,19 @@
       </div>
 
       <div class="plate">
-        <span class="avatar" aria-hidden="true">{{ seat.player.name[0] }}</span>
-        <span class="name">{{ seat.player.name }}</span>
-        <span class="stack" aria-label="çipa">{{ seat.player.stack }}</span>
+        <span class="avatar" aria-hidden="true">{{ seat.name[0] }}</span>
+        <span class="name">{{ seat.name }}</span>
+        <span class="stack" [attr.aria-label]="text.chipsLabel">{{ fmt(seat.player.stack) }}</span>
         <span class="badges">
-          @for (badge of seat.badges; track badge) {
-            <span class="badge" [attr.data-badge]="badge">{{ badge }}</span>
+          @for (badge of seat.badges; track badge.code) {
+            <span
+              class="badge"
+              role="img"
+              [attr.data-badge]="badge.code"
+              [attr.aria-label]="badge.name"
+              [attr.title]="badge.name"
+              >{{ badge.code }}</span
+            >
           }
         </span>
       </div>
@@ -75,7 +82,7 @@
       <div class="below">
         @if (seat.player.bet) {
           @for (bet of [seat.player.bet]; track bet) {
-            <span class="bet" aria-label="basti">{{ bet }}</span>
+            <span class="bet" [attr.aria-label]="text.betLabel">{{ fmt(bet) }}</span>
           }
         }
         @if (seat.status) {
